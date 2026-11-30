@@ -167,9 +167,21 @@
 
   /* ===== BUDGET DETAILLE (categories en sous-lignes) ===== */
   .budget-hint{font-size:11px; color:var(--muted); margin-bottom:14px; line-height:1.5;}
-  .budget-categories-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .budget-categories-grid{display:grid; grid-template-columns:repeat(12, minmax(0,1fr)); gap:10px; align-items:start;}
   .budget-block{border:1px solid var(--border); border-radius:10px; padding:11px; background:var(--panel-2); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);}
+  .budget-block{position:relative; min-width:0; container-type:inline-size;}
   .budget-block.full-width{grid-column:1 / -1;}
+  @container (max-width: 270px){ .line-item{flex-wrap:wrap;} .line-name{flex:1 1 100%;} .line-amount{max-width:none;} }
+  /* disposition libre : poignées visibles seulement quand elle est déverrouillée */
+  .layout-bar{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;}
+  .layout-bar .btn{padding:7px 12px; font-size:12px;}
+  .budget-categories-grid.editing .budget-block{outline:1px dashed var(--accent); outline-offset:2px;}
+  .budget-categories-grid.editing .budget-block{cursor:grab; touch-action:none; user-select:none;}
+  .budget-categories-grid.editing input, .budget-categories-grid.editing button{cursor:auto;}
+  .budget-block.dragging{opacity:.55; cursor:grabbing; z-index:5;}
+  .block-resize{display:none; position:absolute; right:3px; bottom:3px; width:18px; height:18px; cursor:nwse-resize; touch-action:none;
+    background:linear-gradient(135deg, transparent 50%, var(--accent) 50%, var(--accent) 60%, transparent 60%, transparent 72%, var(--accent) 72%, var(--accent) 82%, transparent 82%);}
+  .budget-categories-grid.editing .block-resize{display:block;}
   .budget-block-header{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-bottom:8px; gap:4px 8px;}
   .block-title{font-size:12px; font-weight:700; display:flex; align-items:center; gap:6px; white-space:nowrap;}
   .block-total{font-size:12px; font-weight:700; color:var(--text); white-space:nowrap;}
@@ -289,7 +301,8 @@
     .field{width:100%;}
     .line-name{flex:1.4;}
     .line-amount{max-width:80px;}
-    .budget-categories-grid{grid-template-columns:1fr;}
+    .budget-categories-grid .budget-block{grid-column:1 / -1 !important; min-height:0 !important;}
+    .layout-bar{display:none;}
     .history-scroll{max-height:none; overflow:visible;}
   }
   .line-pct{flex:0 0 58px; min-width:0; max-width:64px; background:var(--input-bg); border:1px solid var(--border); color:var(--text); padding:6px 8px; border-radius:7px; font-size:12px; text-align:right;}
@@ -388,6 +401,10 @@
       <section>
         <div class="section-title">Budget prévisionnel détaillé</div>
         <div class="panel" id="budgetPanelRoot">
+          <div class="layout-bar">
+            <button class="btn" id="layoutLockBtn" type="button">Verrouiller la disposition</button>
+            <button class="btn btn-ghost" id="layoutResetBtn" type="button">Disposition par défaut</button>
+          </div>
           <div class="budget-hint">Ajoute une ligne par dépense prévue. Chaque ligne se retrouve les mois suivants. Avec Fixe activé, le montant suit aussi, sinon il est à ressaisir chaque mois. Tout s'enregistre au fur et à mesure.</div>
 
           <div id="budgetCategoriesContainer"></div>
@@ -818,7 +835,8 @@ function renderBudgetPanel(){
 
   CATEGORIES.forEach(cat => {
     const block = document.createElement("div");
-    block.className = cat.key === "Loyer" ? "budget-block full-width" : "budget-block";
+    block.className = "budget-block";
+    block.dataset.cat = cat.key;
 
     if(cat.key === "Loyer"){
       block.innerHTML = `
@@ -845,8 +863,13 @@ function renderBudgetPanel(){
         <button class="add-line-btn" data-add-for="${cat.key}">+ Ajouter à ${cat.key}</button>
       `;
     }
+    const grip = document.createElement("span");
+    grip.className = "block-resize";
+    grip.title = "Tirer pour redimensionner";
+    block.appendChild(grip);
     container.appendChild(block);
   });
+  applyLayout();
 
   document.getElementById("budgetGrandTotal").textContent = fmt(budgetGrandTotal(data));
   updateInvestPocket();
@@ -868,6 +891,105 @@ function renderBudgetPanel(){
     updateInvestPocket();
     refreshDependents();
   });
+}
+
+/* ---------- Disposition libre des cases du budget (déplacer, agrandir, verrouiller) ----------
+   Enregistrée à part dans le navigateur (clé budget_layout_v1) : n'a aucun effet sur les montants. */
+const LAYOUT_KEY = "budget_layout_v1";
+const MIN_SPAN = 4, MIN_HEIGHT = 70;
+function defaultLayout(){
+  return { locked: false, order: CATEGORIES.map(c => c.key), blocks: {} };
+}
+function loadLayout(){
+  try{
+    const raw = localStorage.getItem(LAYOUT_KEY);
+    if(raw){
+      const l = JSON.parse(raw);
+      if(l && Array.isArray(l.order)){
+        CATEGORIES.forEach(c => { if(!l.order.includes(c.key)) l.order.push(c.key); });
+        l.order = l.order.filter(k => CATEGORIES.some(c => c.key === k));
+        l.blocks = l.blocks || {};
+        return l;
+      }
+    }
+  }catch(e){}
+  return defaultLayout();
+}
+let layout = loadLayout();
+function saveLayout(){ try{ localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); }catch(e){} }
+function blockSpan(key){
+  const b = layout.blocks[key];
+  if(b && b.span) return b.span;
+  return key === "Loyer" ? 12 : 6;
+}
+function applyLayout(){
+  const grid = document.getElementById("budgetCategoriesContainer");
+  if(!grid) return;
+  grid.classList.toggle("editing", !layout.locked);
+  grid.querySelectorAll(".budget-block").forEach(block => {
+    const key = block.dataset.cat;
+    block.style.order = layout.order.indexOf(key);
+    block.style.gridColumn = "span " + blockSpan(key);
+    const h = layout.blocks[key] && layout.blocks[key].height;
+    block.style.minHeight = h ? h + "px" : "";
+  });
+  const btn = document.getElementById("layoutLockBtn");
+  if(btn) btn.textContent = layout.locked ? "Modifier la disposition" : "Verrouiller la disposition";
+}
+function bindLayoutEvents(){
+  const grid = document.getElementById("budgetCategoriesContainer");
+
+  document.getElementById("layoutLockBtn").addEventListener("click", () => {
+    layout.locked = !layout.locked; saveLayout(); applyLayout();
+  });
+  document.getElementById("layoutResetBtn").addEventListener("click", () => {
+    const wasLocked = layout.locked;
+    layout = defaultLayout(); layout.locked = wasLocked; saveLayout(); applyLayout();
+  });
+
+  let drag = null;
+  grid.addEventListener("pointerdown", e => {
+    if(layout.locked) return;
+    const block = e.target.closest(".budget-block");
+    if(!block) return;
+    const key = block.dataset.cat;
+    if(e.target.closest(".block-resize")){
+      const gap = 10, colW = (grid.clientWidth + gap) / 12;
+      drag = { mode: "resize", key, block, x: e.clientX, y: e.clientY, w: block.offsetWidth, h: block.offsetHeight, colW, gap };
+    } else if(!e.target.closest("input, button, select, textarea")){
+      drag = { mode: "move", key, block };
+      block.classList.add("dragging");
+    } else return;
+    e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  grid.addEventListener("pointermove", e => {
+    if(!drag) return;
+    if(drag.mode === "resize"){
+      const span = Math.max(MIN_SPAN, Math.min(12, Math.round((drag.w + (e.clientX - drag.x) + drag.gap) / drag.colW)));
+      const height = Math.max(MIN_HEIGHT, Math.round(drag.h + (e.clientY - drag.y)));
+      layout.blocks[drag.key] = { span, height };
+      applyLayout();
+    } else {
+      const under = document.elementsFromPoint(e.clientX, e.clientY).find(el => el.classList && el.classList.contains("budget-block") && el !== drag.block);
+      if(under){
+        const from = layout.order.indexOf(drag.key), to = layout.order.indexOf(under.dataset.cat);
+        if(from !== -1 && to !== -1 && from !== to){
+          layout.order.splice(from, 1);
+          layout.order.splice(to, 0, drag.key);
+          applyLayout();
+        }
+      }
+    }
+  });
+  const end = () => {
+    if(!drag) return;
+    drag.block.classList.remove("dragging");
+    drag = null;
+    saveLayout();
+  };
+  grid.addEventListener("pointerup", end);
+  grid.addEventListener("pointercancel", end);
 }
 
 /* ---------- Ajout / suppression de sous-lignes de catégorie ---------- */
@@ -1519,6 +1641,7 @@ function bindEvents(){
   document.getElementById("confirmModal").addEventListener("click", e => { if(e.target.id === "confirmModal") closeConfirm(); });
 
   bindBudgetPanelEvents();
+  bindLayoutEvents();
 }
 
 /* ---------- Initialisation générale ---------- */
