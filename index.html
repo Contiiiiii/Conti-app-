@@ -352,7 +352,7 @@
         <div class="value" id="statInvested">0 %</div>
       </div>
       <div class="stat-card highlight">
-        <div class="label">Reste vs prévu</div>
+        <div class="label">Reste prévu</div>
         <div class="value" id="statPlanDelta">0 €</div>
         <div class="foot" id="statPlanDeltaFoot"></div>
       </div>
@@ -1094,18 +1094,15 @@ function renderStats(totals){
   investedEl.textContent = investedPct.toFixed(1) + " %";
   investedEl.className = "value " + (invested >= 0 ? "good" : "bad");
 
-  // Reste vs prévu = budget prévu − dépenses réelles (hors investissement)
-  // sans revenu prévu, rien à comparer : on affiche 0 (les lignes fixes reportées ne comptent pas)
-  const delta = revenue > 0 ? totals.totalBudgetNoInvest - spent : 0;
+  // Reste prévu = revenu prévu − budget prévu (hors investissement) : il suit donc le revenu saisi
+  const delta = revenue - totals.totalBudgetNoInvest;
   const deltaEl = document.getElementById("statPlanDelta");
   deltaEl.textContent = (delta > 0 ? '+' : '') + fmt(delta);
   deltaEl.className = "value " + (delta >= 0 ? "good" : "bad");
   document.getElementById("statPlanDeltaFoot").textContent =
-    revenue <= 0 ? "Renseigne ton revenu prévu"
-    : totals.totalBudgetNoInvest === 0 && spent === 0 ? "Aucun budget prévu ce mois"
-    : delta > 0 ? "En plus par rapport au prévu"
-    : delta < 0 ? "En moins : dépassement du prévu"
-    : "Pile dans le prévu";
+    delta > 0 ? "Reste après le budget prévu"
+    : delta < 0 ? "Budget prévu supérieur au revenu"
+    : "Revenu entièrement réparti";
 }
 
 /* ---------- Graphique Chart.js ---------- */
