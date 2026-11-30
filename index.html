@@ -147,6 +147,8 @@
   .fixed-toggle:hover{opacity:1;}
   .fixed-toggle.active{background:rgba(245,158,11,0.40); border-color:var(--accent); opacity:1;}
   .pie-wrap{position:relative; height:270px;}
+  .panel-fill{display:flex; flex-direction:column;}
+  .panel-fill > .pie-wrap, .panel-fill > .chart-wrap{flex:1; height:auto; min-height:270px; position:relative;}
   .pie-empty{display:none; text-align:center; padding:60px 20px; color:var(--muted); font-size:14px;}
   .panel{position:relative; background:var(--panel); backdrop-filter:var(--glass-blur); -webkit-backdrop-filter:var(--glass-blur); border:1px solid var(--border); border-radius:16px; padding:20px; box-shadow:0 8px 32px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.14);}
 
@@ -170,6 +172,18 @@
   .budget-categories-grid{display:grid; grid-template-columns:minmax(0,1fr); gap:10px;}
   .budget-categories-grid.free{display:block; position:relative; min-height:80px;}
   .budget-categories-grid.free .budget-block{position:absolute; margin:0;}
+  /* gros blocs */
+  .big-grid.free{position:relative; min-height:200px;}
+  .big-grid.free > section{position:absolute; margin:0; display:flex; flex-direction:column;}
+  .big-grid.free > section > .panel{flex:1;}
+  .big-grid.editing > section{outline:1px dashed var(--accent); outline-offset:4px; cursor:grab; touch-action:none; user-select:none;}
+  .big-grid.editing > section.dragging{opacity:.6; cursor:grabbing; z-index:5;}
+  .big-grid.editing input, .big-grid.editing button, .big-grid.editing select{cursor:auto;}
+  .big-grid.editing > section > .block-resize{display:block;}
+  .big-grid > section > .block-resize{display:none; position:absolute; right:6px; bottom:6px; width:22px; height:22px; cursor:nwse-resize; touch-action:none;
+    background:linear-gradient(135deg, transparent 50%, var(--accent) 50%, var(--accent) 60%, transparent 60%, transparent 72%, var(--accent) 72%, var(--accent) 82%, transparent 82%);}
+  .big-bar{margin-bottom:16px;}
+  @media (max-width: 900px){ .big-bar{display:none;} }
   .budget-block{border:1px solid var(--border); border-radius:10px; padding:11px; background:var(--panel-2); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);}
   .budget-block{position:relative; min-width:0; container-type:inline-size;}
   @container (max-width: 270px){ .line-item{flex-wrap:wrap;} .line-name{flex:1 1 100%;} .line-amount{max-width:none;} }
@@ -182,7 +196,7 @@
   .budget-block.dragging{opacity:.55; cursor:grabbing; z-index:5;}
   .block-resize{display:none; position:absolute; right:3px; bottom:3px; width:18px; height:18px; cursor:nwse-resize; touch-action:none;
     background:linear-gradient(135deg, transparent 50%, var(--accent) 50%, var(--accent) 60%, transparent 60%, transparent 72%, var(--accent) 72%, var(--accent) 82%, transparent 82%);}
-  .budget-categories-grid.editing .block-resize{display:block;}
+  .budget-categories-grid.editing > .budget-block > .block-resize{display:block;}
   .budget-block-header{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-bottom:8px; gap:4px 8px;}
   .block-title{font-size:12px; font-weight:700; display:flex; align-items:center; gap:6px; white-space:nowrap;}
   .block-total{font-size:12px; font-weight:700; color:var(--text); white-space:nowrap;}
@@ -339,8 +353,15 @@
 
   <div class="storage-warning" id="storageWarning" style="display:none;">Les données ne peuvent pas être enregistrées dans ce navigateur (navigation privée ou stockage bloqué). Utilise Exporter pour les sauvegarder.</div>
 
+  <div class="layout-bar big-bar">
+    <button class="btn" id="bigLockBtn" type="button">Verrouiller les blocs</button>
+    <button class="btn btn-ghost" id="bigResetBtn" type="button">Blocs par défaut</button>
+  </div>
+
+  <div class="big-grid" id="bigBlocks">
+
   <!-- ===== BILAN GLOBAL ===== -->
-  <section>
+  <section data-big="bilan">
     <div class="section-title">Bilan du mois</div>
     <div class="grid-5">
       <div class="stat-card">
@@ -376,10 +397,8 @@
     </div>
   </section>
 
-  <div class="grid-2">
-    <div>
       <!-- ===== AJOUT RAPIDE ===== -->
-      <section>
+      <section data-big="ajout">
         <div class="section-title">Ajouter une dépense</div>
         <div class="panel">
           <div class="quick-add-form">
@@ -398,7 +417,7 @@
       </section>
 
       <!-- ===== PARAMETRAGE BUDGET DETAILLE ===== -->
-      <section>
+      <section data-big="budget">
         <div class="section-title">Budget prévisionnel détaillé</div>
         <div class="panel" id="budgetPanelRoot">
           <div class="layout-bar">
@@ -417,7 +436,7 @@
       </section>
 
       <!-- ===== CAMEMBERT ===== -->
-      <section>
+      <section data-big="repartition">
         <div class="section-head">
           <div class="section-title">Répartition par catégorie</div>
           <div class="seg" id="pieToggle">
@@ -425,16 +444,13 @@
             <button class="seg-btn" data-mode="reel">Réel</button>
           </div>
         </div>
-        <div class="panel">
+        <div class="panel panel-fill">
           <div class="pie-wrap"><canvas id="pieChart"></canvas></div>
           <div class="pie-empty" id="pieEmpty">Rien à afficher pour ce mois.</div>
         </div>
       </section>
-    </div>
-
-    <div>
       <!-- ===== TABLEAU RECAP ===== -->
-      <section>
+      <section data-big="recap">
         <div class="section-title">Récapitulatif par catégorie</div>
         <div class="panel" style="overflow-x:auto;">
           <table id="recapTable">
@@ -460,15 +476,15 @@
       </section>
 
       <!-- ===== GRAPHIQUE ===== -->
-      <section>
+      <section data-big="prevureel">
         <div class="section-title">Prévu vs Réel</div>
-        <div class="panel">
-          <canvas id="budgetChart" height="220"></canvas>
+        <div class="panel panel-fill">
+          <div class="chart-wrap"><canvas id="budgetChart"></canvas></div>
         </div>
       </section>
 
       <!-- ===== HISTORIQUE ===== -->
-      <section>
+      <section data-big="historique">
         <div class="section-title">Historique des transactions</div>
         <div class="panel">
           <div class="history-controls">
@@ -497,8 +513,8 @@
           <div class="empty-state" id="emptyState" style="display:none;">Aucune transaction ce mois-ci. Ajoute ta première dépense avec « Ajouter une dépense ».</div>
         </div>
       </section>
-    </div>
-  </div>
+
+  </div><!-- /bigBlocks -->
 
 </main>
 
@@ -893,141 +909,195 @@ function renderBudgetPanel(){
   });
 }
 
-/* ---------- Disposition libre des cases du budget : placer où tu veux, redimensionner, verrouiller ----------
-   Chaque case a une position (x, y), une largeur et une hauteur. Enregistrée à part dans le navigateur
-   (clé budget_layout_v2) : n'a aucun effet sur les montants. Une case posée sur une autre repousse l'autre vers le bas. */
-const LAYOUT_KEY = "budget_layout_v2";
-const LAYOUT_GAP = 10, MIN_W = 0.25, MIN_H = 70;
-function defaultPos(key){
-  if(key === "Loyer") return { x: 0, y: 0, w: 1 };
-  const i = CATEGORIES.filter(c => c.key !== "Loyer").findIndex(c => c.key === key);
-  return { x: i % 2 ? 0.51 : 0, y: 1 + Math.floor(i / 2), w: 0.49 };
-}
-function loadLayout(){
-  try{
-    const raw = localStorage.getItem(LAYOUT_KEY);
-    if(raw){ const l = JSON.parse(raw); if(l && typeof l === "object") return { locked: l.locked === true, pos: l.pos || {} }; }
-  }catch(e){}
-  return { locked: false, pos: {} };
-}
-let layout = loadLayout();
-function saveLayout(){ try{ localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); }catch(e){} }
-function posOf(key){ return Object.assign({}, defaultPos(key), layout.pos[key] || {}); }
-
-/* Calcule et applique les positions. fixedKey : case en cours de déplacement (prioritaire, jamais repoussée).
-   commit : enregistre les positions finales (après repoussement). */
-function applyLayout(fixedKey, commit){
-  const grid = document.getElementById("budgetCategoriesContainer");
-  if(!grid) return;
-  const stacked = window.innerWidth <= 640;
-  grid.classList.toggle("stacked", stacked);
-  grid.classList.toggle("free", !stacked);
-  grid.classList.toggle("editing", !layout.locked && !stacked);
-  const btn = document.getElementById("layoutLockBtn");
-  if(btn) btn.textContent = layout.locked ? "Modifier la disposition" : "Verrouiller la disposition";
-  const blocks = Array.from(grid.querySelectorAll(".budget-block"));
-  if(stacked){
-    blocks.forEach(b => { b.style.left = b.style.top = b.style.width = b.style.minHeight = ""; });
-    grid.style.height = "";
-    return;
+/* ---------- Disposition libre : placer où tu veux, redimensionner, verrouiller ----------
+   Même moteur pour les petites cases du budget détaillé et pour les gros blocs de la page.
+   Chaque case a une position (x, y), une largeur et une hauteur. Enregistrée à part dans le navigateur :
+   n'a aucun effet sur les montants. Une case posée sur une autre repousse l'autre vers le bas. */
+const LAYOUT_GAP = 10;
+function makeFreeLayout(cfg){
+  function load(){
+    try{
+      const raw = localStorage.getItem(cfg.storageKey);
+      if(raw){ const l = JSON.parse(raw); if(l && typeof l === "object") return { locked: l.locked === true, pos: l.pos || {} }; }
+    }catch(e){}
+    return { locked: false, pos: {} };
   }
-  const W = grid.clientWidth;
-  if(!W) return;
-  const items = blocks.map(b => {
-    const p = posOf(b.dataset.cat);
-    const it = { b, k: b.dataset.cat, x: Math.round(p.x * W), w: Math.round(p.w * W), y: p.y, h0: p.h };
-    b.style.left = it.x + "px";
-    b.style.width = it.w + "px";
-    b.style.minHeight = it.h0 ? it.h0 + "px" : "";
-    it.h = b.offsetHeight;
-    return it;
-  });
-  const order = items.filter(i => i.k === fixedKey)
-    .concat(items.filter(i => i.k !== fixedKey).sort((a, b) => a.y - b.y || a.x - b.x));
-  const placed = [];
-  let bottom = 0;
-  order.forEach(it => {
-    let y = it.y, moved = true;
-    while(moved){
-      moved = false;
-      placed.forEach(p => {
-        const overlapX = it.x < p.x + p.w + LAYOUT_GAP / 2 && it.x + it.w + LAYOUT_GAP / 2 > p.x;
-        const overlapY = y < p.ry + p.h + LAYOUT_GAP && y + it.h + LAYOUT_GAP > p.ry;
-        if(overlapX && overlapY){ y = p.ry + p.h + LAYOUT_GAP; moved = true; }
-      });
+  let layout = load();
+  const save = () => { try{ localStorage.setItem(cfg.storageKey, JSON.stringify(layout)); }catch(e){} };
+  const grid = () => document.getElementById(cfg.gridId);
+  const posOf = key => Object.assign({}, cfg.defaultPos(key), layout.pos[key] || {});
+  const items = g => Array.from(g.children).filter(c => c.dataset && c.dataset[cfg.keyAttr]);
+
+  /* fixedKey : case en cours de déplacement (prioritaire, jamais repoussée) ; commit : enregistre les positions finales */
+  function apply(fixedKey, commit){
+    const g = grid();
+    if(!g) return;
+    const stacked = window.innerWidth <= cfg.stackedAt;
+    g.classList.toggle("stacked", stacked);
+    g.classList.toggle("free", !stacked);
+    g.classList.toggle("editing", !layout.locked && !stacked);
+    const btn = document.getElementById(cfg.lockBtnId);
+    if(btn) btn.textContent = layout.locked ? cfg.labels[1] : cfg.labels[0];
+    const els = items(g);
+    if(stacked){
+      els.forEach(b => { b.style.left = b.style.top = b.style.width = b.style.minHeight = ""; });
+      g.style.height = "";
+      return;
     }
-    it.ry = y;
-    it.b.style.top = y + "px";
-    placed.push(it);
-    bottom = Math.max(bottom, y + it.h);
-  });
-  grid.style.height = bottom + "px";
-  if(commit){
-    items.forEach(it => { layout.pos[it.k] = Object.assign(posOf(it.k), { y: it.ry }); });
-    saveLayout();
+    const W = g.clientWidth;
+    if(!W) return;
+    const list = els.map(b => {
+      const p = posOf(b.dataset[cfg.keyAttr]);
+      const it = { b, k: b.dataset[cfg.keyAttr], x: Math.round(p.x * W), w: Math.round(p.w * W), y: p.y, h0: p.h };
+      b.style.left = it.x + "px";
+      b.style.width = it.w + "px";
+      b.style.minHeight = it.h0 ? it.h0 + "px" : "";
+      it.h = b.offsetHeight;
+      return it;
+    });
+    const order = list.filter(i => i.k === fixedKey)
+      .concat(list.filter(i => i.k !== fixedKey).sort((a, b) => a.y - b.y || a.x - b.x));
+    const placed = [];
+    let bottom = 0;
+    order.forEach(it => {
+      let y = it.y, moved = true;
+      while(moved){
+        moved = false;
+        placed.forEach(p => {
+          const overlapX = it.x < p.x + p.w + LAYOUT_GAP / 2 && it.x + it.w + LAYOUT_GAP / 2 > p.x;
+          const overlapY = y < p.ry + p.h + LAYOUT_GAP && y + it.h + LAYOUT_GAP > p.ry;
+          if(overlapX && overlapY){ y = p.ry + p.h + LAYOUT_GAP; moved = true; }
+        });
+      }
+      it.ry = y;
+      it.b.style.top = y + "px";
+      placed.push(it);
+      bottom = Math.max(bottom, y + it.h);
+    });
+    g.style.height = bottom + "px";
+    if(commit){
+      list.forEach(it => { layout.pos[it.k] = Object.assign(posOf(it.k), { y: it.ry }); });
+      save();
+    }
   }
-}
-function bindLayoutEvents(){
-  const grid = document.getElementById("budgetCategoriesContainer");
 
-  document.getElementById("layoutLockBtn").addEventListener("click", () => {
-    if(!layout.locked) applyLayout(null, true); // on fige exactement ce qui est affiché
-    layout.locked = !layout.locked; saveLayout(); applyLayout();
+  function bind(){
+    const g = grid();
+    document.getElementById(cfg.lockBtnId).addEventListener("click", () => {
+      if(!layout.locked) apply(null, true); // on fige exactement ce qui est affiché
+      layout.locked = !layout.locked; save(); apply();
+    });
+    document.getElementById(cfg.resetBtnId).addEventListener("click", () => {
+      layout = { locked: layout.locked, pos: {} }; save(); apply();
+    });
+    window.addEventListener("resize", () => apply());
+
+    let drag = null;
+    const snap = (v, step) => Math.round(v / step) * step;
+    const itemOf = t => { let n = t; while(n && n.parentNode !== g) n = n.parentNode; return n && n.nodeType === 1 ? n : null; };
+    g.addEventListener("pointerdown", e => {
+      if(layout.locked || g.classList.contains("stacked")) return;
+      if(cfg.ignore && cfg.ignore(e.target)) return;
+      const block = itemOf(e.target);
+      if(!block || !block.dataset[cfg.keyAttr]) return;
+      const handle = e.target.closest(".block-resize");
+      const base = { key: block.dataset[cfg.keyAttr], block, W: g.clientWidth, px: e.clientX, py: e.clientY,
+                     x: block.offsetLeft, y: block.offsetTop, w: block.offsetWidth, h: block.offsetHeight };
+      if(handle && handle.parentNode === block){
+        drag = Object.assign({ mode: "resize" }, base);
+      } else if(!e.target.closest("input, button, select, textarea")){
+        drag = Object.assign({ mode: "move" }, base);
+        block.classList.add("dragging");
+      } else return;
+      e.stopPropagation();
+      e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    g.addEventListener("pointermove", e => {
+      if(!drag) return;
+      const dx = e.clientX - drag.px, dy = e.clientY - drag.py, W = drag.W;
+      const p = posOf(drag.key);
+      if(drag.mode === "move"){
+        const w = p.w;
+        p.x = Math.max(0, Math.min(1 - w, snap((drag.x + dx) / W, 0.01)));
+        p.y = Math.max(0, snap(drag.y + dy, 5));
+        // aimantation : s'aligne sur le haut ou le bord gauche d'une autre case si elle est proche (8 px)
+        items(g).forEach(o => {
+          if(o === drag.block) return;
+          if(Math.abs(o.offsetTop - p.y) <= 8) p.y = o.offsetTop;
+          if(Math.abs(o.offsetLeft / W - p.x) <= 8 / W) p.x = Math.max(0, Math.min(1 - w, o.offsetLeft / W));
+        });
+      } else {
+        p.w = Math.max(cfg.minW, Math.min(1 - p.x, snap((drag.w + dx) / W, 0.01)));
+        p.h = Math.max(70, snap(drag.h + dy, 5));
+        p.y = drag.y;
+      }
+      layout.pos[drag.key] = p;
+      apply(drag.key);
+      if(cfg.onChange) cfg.onChange();
+    });
+    const end = () => {
+      if(!drag) return;
+      drag.block.classList.remove("dragging");
+      const key = drag.key;
+      drag = null;
+      apply(key, true);
+      if(cfg.onChange) cfg.onChange();
+    };
+    g.addEventListener("pointerup", end);
+    g.addEventListener("pointercancel", end);
+  }
+  return { apply, bind };
+}
+
+/* petites cases du budget détaillé */
+const budgetLayout = makeFreeLayout({
+  gridId: "budgetCategoriesContainer", keyAttr: "cat", storageKey: "budget_layout_v2", stackedAt: 640, minW: 0.25,
+  lockBtnId: "layoutLockBtn", resetBtnId: "layoutResetBtn", labels: ["Verrouiller la disposition", "Modifier la disposition"],
+  defaultPos(key){
+    if(key === "Loyer") return { x: 0, y: 0, w: 1 };
+    const i = CATEGORIES.filter(c => c.key !== "Loyer").findIndex(c => c.key === key);
+    return { x: i % 2 ? 0.51 : 0, y: 1 + Math.floor(i / 2), w: 0.49 };
+  }
+});
+function applyLayout(fixedKey, commit){ budgetLayout.apply(fixedKey, commit); }
+function bindLayoutEvents(){ budgetLayout.bind(); }
+
+/* gros blocs de la page */
+const BIG_DEFAULT = {
+  bilan: { x: 0, y: 0, w: 1 },
+  ajout: { x: 0, y: 1, w: 0.49 }, budget: { x: 0, y: 2, w: 0.49 }, repartition: { x: 0, y: 3, w: 0.49 },
+  recap: { x: 0.51, y: 1, w: 0.49 }, prevureel: { x: 0.51, y: 2, w: 0.49 },
+  historique: { x: 0, y: 100, w: 1 }
+};
+const bigLayout = makeFreeLayout({
+  gridId: "bigBlocks", keyAttr: "big", storageKey: "budget_layout_big_v1", stackedAt: 900, minW: 0.25,
+  lockBtnId: "bigLockBtn", resetBtnId: "bigResetBtn", labels: ["Verrouiller les blocs", "Modifier les blocs"],
+  defaultPos: key => BIG_DEFAULT[key] || { x: 0, y: 200, w: 1 },
+  ignore: t => !!t.closest("#budgetCategoriesContainer"),
+  onChange: () => applyLayout()
+});
+function applyBigLayout(){ bigLayout.apply(); applyLayout(); }
+function bindBigLayout(){
+  const g = document.getElementById("bigBlocks");
+  g.querySelectorAll(":scope > section").forEach(sec => {
+    const h = document.createElement("span");
+    h.className = "block-resize"; h.title = "Tirer pour redimensionner";
+    sec.appendChild(h);
   });
-  document.getElementById("layoutResetBtn").addEventListener("click", () => {
-    layout = { locked: layout.locked, pos: {} }; saveLayout(); applyLayout();
-  });
+  bigLayout.bind();
   window.addEventListener("resize", () => applyLayout());
-
-  let drag = null;
-  const snap = (v, step) => Math.round(v / step) * step;
-  grid.addEventListener("pointerdown", e => {
-    if(layout.locked || grid.classList.contains("stacked")) return;
-    const block = e.target.closest(".budget-block");
-    if(!block) return;
-    const key = block.dataset.cat;
-    const W = grid.clientWidth;
-    const base = { key, block, W, px: e.clientX, py: e.clientY, x: block.offsetLeft, y: block.offsetTop, w: block.offsetWidth, h: block.offsetHeight };
-    if(e.target.closest(".block-resize")){
-      drag = Object.assign({ mode: "resize" }, base);
-    } else if(!e.target.closest("input, button, select, textarea")){
-      drag = Object.assign({ mode: "move" }, base);
-      block.classList.add("dragging");
-    } else return;
-    e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId);
-    e.preventDefault();
-  });
-  grid.addEventListener("pointermove", e => {
-    if(!drag) return;
-    const dx = e.clientX - drag.px, dy = e.clientY - drag.py, W = drag.W;
-    const p = posOf(drag.key);
-    if(drag.mode === "move"){
-      const w = p.w;
-      p.x = Math.max(0, Math.min(1 - w, snap((drag.x + dx) / W, 0.01)));
-      p.y = Math.max(0, snap(drag.y + dy, 5));
-      // aimantation : s'aligne sur le haut ou le bord gauche d'une autre case si elle est proche (8 px)
-      drag.block.parentNode.querySelectorAll(".budget-block").forEach(o => {
-        if(o === drag.block) return;
-        if(Math.abs(o.offsetTop - p.y) <= 8) p.y = o.offsetTop;
-        if(Math.abs(o.offsetLeft / W - p.x) <= 8 / W) p.x = Math.max(0, Math.min(1 - w, o.offsetLeft / W));
-      });
-    } else {
-      p.w = Math.max(MIN_W, Math.min(1 - p.x, snap((drag.w + dx) / W, 0.01)));
-      p.h = Math.max(MIN_H, snap(drag.h + dy, 5));
-      p.y = drag.y;
-    }
-    layout.pos[drag.key] = p;
-    applyLayout(drag.key);
-  });
-  const end = () => {
-    if(!drag) return;
-    drag.block.classList.remove("dragging");
-    const key = drag.key;
-    drag = null;
-    applyLayout(key, true);
-  };
-  grid.addEventListener("pointerup", end);
-  grid.addEventListener("pointercancel", end);
+  // quand le contenu d'un bloc change de taille (ligne ajoutée, historique...), on recale
+  if(window.ResizeObserver){
+    let queued = false;
+    const ro = new ResizeObserver(() => {
+      if(queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; applyBigLayout(); });
+    });
+    g.querySelectorAll(":scope > section").forEach(sec => ro.observe(sec));
+  }
+  applyBigLayout();
 }
 
 /* ---------- Ajout / suppression de sous-lignes de catégorie ---------- */
@@ -1387,6 +1457,7 @@ function renderChart(){
     },
     options: {
       responsive: true,
+      maintainAspectRatio: false,
       plugins: { legend: { labels: { color: '#ffffff', font: { size: 11 } } } },
       scales: {
         x: { ticks: { color: '#ffffff', font: { size: 10 } }, grid: { color: '#262626' } },
@@ -1683,6 +1754,7 @@ function bindEvents(){
 
   bindBudgetPanelEvents();
   bindLayoutEvents();
+  bindBigLayout();
 }
 
 /* ---------- Initialisation générale ---------- */
