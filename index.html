@@ -350,6 +350,7 @@
       <div class="stat-card">
         <div class="label">Revenu investi</div>
         <div class="value" id="statInvested">0 %</div>
+        <div class="foot" id="statInvestedFoot"></div>
       </div>
       <div class="stat-card highlight">
         <div class="label">Reste vs prévu</div>
@@ -762,6 +763,16 @@ function catBudgetTotal(data, key){
   if(key === "Loyer") return Number(data.loyer) || 0;
   return sumItems(data.budgetItems[key]);
 }
+/* Surplus du mois précédent : budget prévu non dépensé (hors investissement), reporté sur l'investissable du mois suivant.
+   Compté seulement si des dépenses réelles ont été saisies ce mois-là, jamais négatif. */
+function monthSurplus(m){
+  if(!m || !m.budgetItems) return 0;
+  let budget = 0;
+  CATEGORIES.forEach(c => { if(c.key !== "Investissement") budget += catBudgetTotal(m, c.key); });
+  const spent = (m.expenses || []).reduce((a, e) => a + (e.category !== "Investissement" ? (Number(e.amount) || 0) : 0), 0);
+  return spent > 0 ? Math.max(0, budget - spent) : 0;
+}
+function carryOver(){ return monthSurplus(previousExistingMonth(currentMonth)); }
 function budgetGrandTotal(data){
   return CATEGORIES.reduce((s,c) => s + catBudgetTotal(data, c.key), 0);
 }
@@ -888,10 +899,10 @@ function updateInvestPocket(){
     .reduce((sum, c) => sum + catBudgetTotal(data, c.key), 0);
   const planned = catBudgetTotal(data, "Investissement");
   // ce qu'il reste à investir : diminue à chaque ligne d'investissement ajoutée
-  const left = revenue - others - planned;
+  const left = revenue + carryOver() - others - planned;
 
   el.textContent = fmt(left);
-  el.title = "Reste à investir : revenu prévu moins les autres catégories et ce qui est déjà investi";
+  el.title = "Reste à investir : revenu prévu (plus le surplus du mois précédent) moins les autres catégories et ce qui est déjà investi";
   if(revenue <= 0){
     el.style.color = "";
   } else {
@@ -1087,12 +1098,17 @@ function renderStats(totals){
   const pct = revenue > 0 ? (spent / revenue) * 100 : 0;
   document.getElementById("statPct").textContent = pct.toFixed(1) + " %";
 
-  // Revenu investi = ce qu'il reste une fois les dépenses réelles couvertes
-  const invested = revenue - spent;
-  const investedPct = revenue > 0 ? (invested / revenue) * 100 : 0;
+  // Revenu investi = part investissable, calculée sur les PRÉVISIONS (pas sur les dépenses réelles) :
+  // revenu prévu − budget prévu (hors investissement) + surplus non dépensé du mois précédent
+  const carry = carryOver();
+  const investable = revenue - totals.totalBudgetNoInvest + carry;
+  const investedPct = revenue > 0 ? (investable / revenue) * 100 : 0;
   const investedEl = document.getElementById("statInvested");
   investedEl.textContent = investedPct.toFixed(1) + " %";
-  investedEl.className = "value " + (invested >= 0 ? "good" : "bad");
+  investedEl.className = "value " + (investable >= 0 ? "good" : "bad");
+  document.getElementById("statInvestedFoot").textContent = revenue > 0
+    ? "Investissable : " + fmt(investable) + (carry > 0 ? " dont " + fmt(carry) + " reportés" : "")
+    : "Renseigne ton revenu prévu";
 
   // Reste vs prévu = budget prévu − dépenses réelles (hors investissement).
   // Tant qu'aucune dépense réelle n'est ajoutée, il n'y a rien à comparer : 0 €.
