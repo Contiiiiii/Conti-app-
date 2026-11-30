@@ -536,7 +536,9 @@ const CATEGORIES = [
 ];
 
 const STORAGE_KEY = "budget_tracker_data_v3";
-const MONTH_LIST = ["Novembre 2026","Décembre 2026","Janvier 2027","Février 2027","Mars 2027","Avril 2027","Mai 2027","Juin 2027","Juillet 2027","Août 2027","Septembre 2027","Octobre 2027","Novembre 2027","Décembre 2027"];
+const MONTH_LIST = ["Janvier 2027","Février 2027","Mars 2027","Avril 2027","Mai 2027","Juin 2027","Juillet 2027","Août 2027","Septembre 2027","Octobre 2027","Novembre 2027","Décembre 2027"];
+/* Mois antérieurs masqués du sélecteur : leurs données restent enregistrées et servent de modèle pour janvier 2027 */
+const PAST_MONTHS = ["Novembre 2026","Décembre 2026"];
 const MONTHS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
 
 let state = null;
@@ -556,7 +558,7 @@ function currentMonthLabel(){
   const d = new Date();
   const label = MONTHS[d.getMonth()] + " " + d.getFullYear();
   if(MONTH_LIST.includes(label)) return label;
-  return d < new Date(2026, 10, 1) ? MONTH_LIST[0] : MONTH_LIST[MONTH_LIST.length - 1];
+  return d < new Date(2027, 0, 1) ? MONTH_LIST[0] : MONTH_LIST[MONTH_LIST.length - 1];
 }
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 function catColor(key){
@@ -653,9 +655,10 @@ function saveState(){
 
 /* ---------- Reprise automatique : un nouveau mois reprend le budget du mois précédent ---------- */
 function previousExistingMonth(label){
-  const i = MONTH_LIST.indexOf(label);
+  const all = PAST_MONTHS.concat(MONTH_LIST);
+  const i = all.indexOf(label);
   for(let j = i - 1; j >= 0; j--){
-    if(state.months[MONTH_LIST[j]]) return state.months[MONTH_LIST[j]];
+    if(state.months[all[j]]) return state.months[all[j]];
   }
   return null;
 }
@@ -763,7 +766,7 @@ function budgetGrandTotal(data){
   return CATEGORIES.reduce((s,c) => s + catBudgetTotal(data, c.key), 0);
 }
 
-/* ---------- Sélecteur de mois : novembre 2026 à décembre 2027 ---------- */
+/* ---------- Sélecteur de mois : janvier 2027 à décembre 2027 ---------- */
 function populateMonthSelect(){
   const sel = document.getElementById("monthSelect");
   sel.innerHTML = "";
@@ -1092,12 +1095,14 @@ function renderStats(totals){
   investedEl.className = "value " + (invested >= 0 ? "good" : "bad");
 
   // Reste vs prévu = budget prévu − dépenses réelles (hors investissement)
-  const delta = totals.totalBudgetNoInvest - spent;
+  // sans revenu prévu, rien à comparer : on affiche 0 (les lignes fixes reportées ne comptent pas)
+  const delta = revenue > 0 ? totals.totalBudgetNoInvest - spent : 0;
   const deltaEl = document.getElementById("statPlanDelta");
   deltaEl.textContent = (delta > 0 ? '+' : '') + fmt(delta);
   deltaEl.className = "value " + (delta >= 0 ? "good" : "bad");
   document.getElementById("statPlanDeltaFoot").textContent =
-    totals.totalBudgetNoInvest === 0 && spent === 0 ? "Aucun budget prévu ce mois"
+    revenue <= 0 ? "Renseigne ton revenu prévu"
+    : totals.totalBudgetNoInvest === 0 && spent === 0 ? "Aucun budget prévu ce mois"
     : delta > 0 ? "En plus par rapport au prévu"
     : delta < 0 ? "En moins : dépassement du prévu"
     : "Pile dans le prévu";
