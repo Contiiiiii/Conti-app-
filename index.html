@@ -292,6 +292,9 @@
     .budget-categories-grid{grid-template-columns:1fr;}
     .history-scroll{max-height:none; overflow:visible;}
   }
+  .line-pct{flex:0 0 58px; min-width:0; max-width:64px; background:var(--input-bg); border:1px solid var(--border); color:var(--text); padding:6px 8px; border-radius:7px; font-size:12px; text-align:right;}
+  .line-pct:focus{outline:none; border-color:var(--accent);}
+  .invest-hint{font-size:12px; color:var(--muted); margin-bottom:8px;}
 </style>
 </head>
 <body>
@@ -672,7 +675,8 @@ function cloneTemplate(src){
       id: i.id,
       name: i.name,
       fixed: i.fixed === true,
-      amount: i.fixed === true ? (Number(i.amount) || 0) : 0
+      amount: i.fixed === true ? (Number(i.amount) || 0) : 0,
+      ...(i.fixed === true && typeof i.pct === "number" ? { pct: i.pct } : {})
     }));
   });
   return {
@@ -733,7 +737,7 @@ function toggleLineFixed(catKey, id){
     const it = m.budgetItems[catKey].find(i => i.id === id);
     if(it && (it.fixed === true) === old){
       it.fixed = item.fixed;
-      if(item.fixed && !(Number(it.amount) > 0)) it.amount = item.amount;
+      if(item.fixed && !(Number(it.amount) > 0)){ it.amount = item.amount; if(typeof item.pct === "number") it.pct = item.pct; }
     }
   });
   saveState();
@@ -791,11 +795,15 @@ function populateMonthSelect(){
 }
 
 /* ---------- Rendu d'une ligne de sous-catégorie ---------- */
-function lineRowHTML(item){
+function lineRowHTML(item, catKey){
+  const pctInput = catKey === "Investissement"
+    ? `<input type="number" class="line-pct" min="0" max="100" step="0.1" placeholder="%" title="Part de ce que tu peux investir" value="${linePctValue(item)}">`
+    : "";
   return `
     <div class="line-item" data-id="${item.id}">
       <input type="text" class="line-name" value="${escapeHtml(item.name)}">
       <input type="number" class="line-amount" min="0" step="0.01" placeholder="0" value="${item.amount || ""}">
+      ${pctInput}
       <button class="fixed-toggle line-fixed${item.fixed ? " active" : ""}" title="Fixe : le montant se reporte aux mois suivants">Fixe</button>
       <button class="icon-btn danger line-del" title="Supprimer">✕</button>
     </div>`;
@@ -830,8 +838,9 @@ function renderBudgetPanel(){
           <span class="block-title"><span class="dot" style="background:${cat.color}"></span>${cat.key}</span>
           <span class="block-total" id="total-cat-${cat.key}">${fmt(catBudgetTotal(data, cat.key))}</span>
         </div>
+        ${cat.key === "Investissement" ? '<div class="invest-hint" id="investPctLeft"></div>' : ""}
         <div class="line-list" data-list-for="${cat.key}">
-          ${items.map(lineRowHTML).join("")}
+          ${items.map(i => lineRowHTML(i, cat.key)).join("")}
         </div>
         <button class="add-line-btn" data-add-for="${cat.key}">+ Ajouter à ${cat.key}</button>
       `;
@@ -869,7 +878,7 @@ function addLine(catKey){
   propagateLineAdd(catKey, item);
   const listEl = document.querySelector('[data-list-for="' + catKey + '"]');
   const wrapper = document.createElement("div");
-  wrapper.innerHTML = lineRowHTML(item);
+  wrapper.innerHTML = lineRowHTML(item, catKey);
   const row = wrapper.firstElementChild;
   listEl.appendChild(row);
   saveState();
@@ -888,18 +897,66 @@ function deleteLine(container, id){
   saveState();
 }
 
+/* ---------- Investissement : montant OU pourcentage de ce qui est investissable ---------- */
+function round2(n){ return Math.round(n * 100) / 100; }
+function investBase(data){
+  const others = CATEGORIES
+    .filter(c => c.key !== "Investissement")
+    .reduce((sum, c) => sum + catBudgetTotal(data, c.key), 0);
+  return (Number(data.revenue) || 0) + carryOver() - others;
+}
+function linePctValue(item){
+  if(typeof item.pct === "number") return item.pct;
+  const base = investBase(getMonthData());
+  return base > 0 && item.amount > 0 ? Math.round(item.amount / base * 1000) / 10 : "";
+}
+function fmtPct(p){ return p.toLocaleString("fr-FR", {minimumFractionDigits: 1, maximumFractionDigits: 1}) + " %"; }
+
 /* ---------- Poche Investissement : reste à investir = revenu prévu - autres catégories ---------- */
 function updateInvestPocket(){
   const el = document.getElementById("total-cat-Investissement");
   if(!el) return;
   const data = getMonthData();
   const revenue = Number(data.revenue) || 0;
-  const others = CATEGORIES
-    .filter(c => c.key !== "Investissement")
-    .reduce((sum, c) => sum + catBudgetTotal(data, c.key), 0);
+  const base = investBase(data);
+
+  // les lignes saisies en % suivent la base investissable : on recalcule leur montant
+  let changed = false;
+  data.budgetItems.Investissement.forEach(it => {
+    if(typeof it.pct === "number"){
+      const amt = base > 0 ? round2(base * it.pct / 100) : 0;
+      if(amt !== it.amount){ it.amount = amt; changed = true; }
+    }
+  });
+  if(changed) saveState();
+
+  // champs affichés (sauf celui en cours de saisie)
+  const list = document.querySelector('[data-list-for="Investissement"]');
+  if(list){
+    list.querySelectorAll(".line-item").forEach(row => {
+      const it = data.budgetItems.Investissement.find(i => i.id === row.dataset.id);
+      if(!it) return;
+      const a = row.querySelector(".line-amount"), p = row.querySelector(".line-pct");
+      if(a && document.activeElement !== a) a.value = it.amount || "";
+      if(p && document.activeElement !== p) p.value = linePctValue(it);
+    });
+  }
+
   const planned = catBudgetTotal(data, "Investissement");
+  // pourcentage restant à allouer
+  const hint = document.getElementById("investPctLeft");
+  if(hint){
+    if(base <= 0){
+      hint.textContent = revenue > 0 ? "Budget prévu supérieur au revenu : rien à investir" : "Renseigne ton revenu prévu pour allouer en %";
+    } else {
+      const leftPct = 100 - planned / base * 100;
+      hint.textContent = Math.abs(leftPct) < 0.05 ? "100 % alloué"
+        : leftPct > 0 ? "Reste à allouer : " + fmtPct(leftPct) + " (" + fmt(base - planned) + ")"
+        : "Dépassement : " + fmtPct(-leftPct) + " au-dessus de ce que tu peux investir";
+    }
+  }
   // ce qu'il reste à investir : diminue à chaque ligne d'investissement ajoutée
-  const left = revenue + carryOver() - others - planned;
+  const left = base - planned;
 
   el.textContent = fmt(left);
   el.title = "Reste à investir : revenu prévu (plus le surplus du mois précédent) moins les autres catégories et ce qui est déjà investi";
@@ -948,9 +1005,29 @@ function bindBudgetPanelEvents(){
       saveState();
     } else if(e.target.classList.contains("line-amount")){
       const val = parseFloat(e.target.value);
-      const oldAmount = item.amount;
+      const oldAmount = item.amount, oldPct = item.pct;
       item.amount = isNaN(val) || val < 0 ? 0 : val;
-      if(item.fixed === true) propagateLineEdit(catKey, item.id, "amount", oldAmount, item.amount);
+      delete item.pct; // un montant saisi à la main remplace le pourcentage
+      if(item.fixed === true){
+        propagateLineEdit(catKey, item.id, "amount", oldAmount, item.amount);
+        if(oldPct !== undefined) propagateLineEdit(catKey, item.id, "pct", oldPct, undefined);
+      }
+      saveState();
+      refreshComputedForLines();
+    } else if(e.target.classList.contains("line-pct")){
+      const val = parseFloat(e.target.value);
+      const oldAmount = item.amount, oldPct = item.pct;
+      if(isNaN(val) || val < 0){
+        delete item.pct;
+      } else {
+        item.pct = Math.min(val, 100);
+        const base = investBase(getMonthData());
+        item.amount = base > 0 ? round2(base * item.pct / 100) : 0;
+      }
+      if(item.fixed === true){
+        propagateLineEdit(catKey, item.id, "amount", oldAmount, item.amount);
+        propagateLineEdit(catKey, item.id, "pct", oldPct, item.pct);
+      }
       saveState();
       refreshComputedForLines();
     }
