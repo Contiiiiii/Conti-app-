@@ -167,10 +167,11 @@
 
   /* ===== BUDGET DETAILLE (categories en sous-lignes) ===== */
   .budget-hint{font-size:11px; color:var(--muted); margin-bottom:14px; line-height:1.5;}
-  .budget-categories-grid{display:grid; grid-template-columns:repeat(12, minmax(0,1fr)); gap:10px; align-items:start;}
+  .budget-categories-grid{display:grid; grid-template-columns:minmax(0,1fr); gap:10px;}
+  .budget-categories-grid.free{display:block; position:relative; min-height:80px;}
+  .budget-categories-grid.free .budget-block{position:absolute; margin:0;}
   .budget-block{border:1px solid var(--border); border-radius:10px; padding:11px; background:var(--panel-2); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);}
   .budget-block{position:relative; min-width:0; container-type:inline-size;}
-  .budget-block.full-width{grid-column:1 / -1;}
   @container (max-width: 270px){ .line-item{flex-wrap:wrap;} .line-name{flex:1 1 100%;} .line-amount{max-width:none;} }
   /* disposition libre : poignées visibles seulement quand elle est déverrouillée */
   .layout-bar{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;}
@@ -301,7 +302,6 @@
     .field{width:100%;}
     .line-name{flex:1.4;}
     .line-amount{max-width:80px;}
-    .budget-categories-grid .budget-block{grid-column:1 / -1 !important; min-height:0 !important;}
     .layout-bar{display:none;}
     .history-scroll{max-height:none; overflow:visible;}
   }
@@ -893,71 +893,105 @@ function renderBudgetPanel(){
   });
 }
 
-/* ---------- Disposition libre des cases du budget (déplacer, agrandir, verrouiller) ----------
-   Enregistrée à part dans le navigateur (clé budget_layout_v1) : n'a aucun effet sur les montants. */
-const LAYOUT_KEY = "budget_layout_v1";
-const MIN_SPAN = 4, MIN_HEIGHT = 70;
-function defaultLayout(){
-  return { locked: false, order: CATEGORIES.map(c => c.key), blocks: {} };
+/* ---------- Disposition libre des cases du budget : placer où tu veux, redimensionner, verrouiller ----------
+   Chaque case a une position (x, y), une largeur et une hauteur. Enregistrée à part dans le navigateur
+   (clé budget_layout_v2) : n'a aucun effet sur les montants. Une case posée sur une autre repousse l'autre vers le bas. */
+const LAYOUT_KEY = "budget_layout_v2";
+const LAYOUT_GAP = 10, MIN_W = 0.25, MIN_H = 70;
+function defaultPos(key){
+  if(key === "Loyer") return { x: 0, y: 0, w: 1 };
+  const i = CATEGORIES.filter(c => c.key !== "Loyer").findIndex(c => c.key === key);
+  return { x: i % 2 ? 0.51 : 0, y: 1 + Math.floor(i / 2), w: 0.49 };
 }
 function loadLayout(){
   try{
     const raw = localStorage.getItem(LAYOUT_KEY);
-    if(raw){
-      const l = JSON.parse(raw);
-      if(l && Array.isArray(l.order)){
-        CATEGORIES.forEach(c => { if(!l.order.includes(c.key)) l.order.push(c.key); });
-        l.order = l.order.filter(k => CATEGORIES.some(c => c.key === k));
-        l.blocks = l.blocks || {};
-        return l;
-      }
-    }
+    if(raw){ const l = JSON.parse(raw); if(l && typeof l === "object") return { locked: l.locked === true, pos: l.pos || {} }; }
   }catch(e){}
-  return defaultLayout();
+  return { locked: false, pos: {} };
 }
 let layout = loadLayout();
 function saveLayout(){ try{ localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); }catch(e){} }
-function blockSpan(key){
-  const b = layout.blocks[key];
-  if(b && b.span) return b.span;
-  return key === "Loyer" ? 12 : 6;
-}
-function applyLayout(){
+function posOf(key){ return Object.assign({}, defaultPos(key), layout.pos[key] || {}); }
+
+/* Calcule et applique les positions. fixedKey : case en cours de déplacement (prioritaire, jamais repoussée).
+   commit : enregistre les positions finales (après repoussement). */
+function applyLayout(fixedKey, commit){
   const grid = document.getElementById("budgetCategoriesContainer");
   if(!grid) return;
-  grid.classList.toggle("editing", !layout.locked);
-  grid.querySelectorAll(".budget-block").forEach(block => {
-    const key = block.dataset.cat;
-    block.style.order = layout.order.indexOf(key);
-    block.style.gridColumn = "span " + blockSpan(key);
-    const h = layout.blocks[key] && layout.blocks[key].height;
-    block.style.minHeight = h ? h + "px" : "";
-  });
+  const stacked = window.innerWidth <= 640;
+  grid.classList.toggle("stacked", stacked);
+  grid.classList.toggle("free", !stacked);
+  grid.classList.toggle("editing", !layout.locked && !stacked);
   const btn = document.getElementById("layoutLockBtn");
   if(btn) btn.textContent = layout.locked ? "Modifier la disposition" : "Verrouiller la disposition";
+  const blocks = Array.from(grid.querySelectorAll(".budget-block"));
+  if(stacked){
+    blocks.forEach(b => { b.style.left = b.style.top = b.style.width = b.style.minHeight = ""; });
+    grid.style.height = "";
+    return;
+  }
+  const W = grid.clientWidth;
+  if(!W) return;
+  const items = blocks.map(b => {
+    const p = posOf(b.dataset.cat);
+    const it = { b, k: b.dataset.cat, x: Math.round(p.x * W), w: Math.round(p.w * W), y: p.y, h0: p.h };
+    b.style.left = it.x + "px";
+    b.style.width = it.w + "px";
+    b.style.minHeight = it.h0 ? it.h0 + "px" : "";
+    it.h = b.offsetHeight;
+    return it;
+  });
+  const order = items.filter(i => i.k === fixedKey)
+    .concat(items.filter(i => i.k !== fixedKey).sort((a, b) => a.y - b.y || a.x - b.x));
+  const placed = [];
+  let bottom = 0;
+  order.forEach(it => {
+    let y = it.y, moved = true;
+    while(moved){
+      moved = false;
+      placed.forEach(p => {
+        const overlapX = it.x < p.x + p.w + LAYOUT_GAP / 2 && it.x + it.w + LAYOUT_GAP / 2 > p.x;
+        const overlapY = y < p.ry + p.h + LAYOUT_GAP && y + it.h + LAYOUT_GAP > p.ry;
+        if(overlapX && overlapY){ y = p.ry + p.h + LAYOUT_GAP; moved = true; }
+      });
+    }
+    it.ry = y;
+    it.b.style.top = y + "px";
+    placed.push(it);
+    bottom = Math.max(bottom, y + it.h);
+  });
+  grid.style.height = bottom + "px";
+  if(commit){
+    items.forEach(it => { layout.pos[it.k] = Object.assign(posOf(it.k), { y: it.ry }); });
+    saveLayout();
+  }
 }
 function bindLayoutEvents(){
   const grid = document.getElementById("budgetCategoriesContainer");
 
   document.getElementById("layoutLockBtn").addEventListener("click", () => {
+    if(!layout.locked) applyLayout(null, true); // on fige exactement ce qui est affiché
     layout.locked = !layout.locked; saveLayout(); applyLayout();
   });
   document.getElementById("layoutResetBtn").addEventListener("click", () => {
-    const wasLocked = layout.locked;
-    layout = defaultLayout(); layout.locked = wasLocked; saveLayout(); applyLayout();
+    layout = { locked: layout.locked, pos: {} }; saveLayout(); applyLayout();
   });
+  window.addEventListener("resize", () => applyLayout());
 
   let drag = null;
+  const snap = (v, step) => Math.round(v / step) * step;
   grid.addEventListener("pointerdown", e => {
-    if(layout.locked) return;
+    if(layout.locked || grid.classList.contains("stacked")) return;
     const block = e.target.closest(".budget-block");
     if(!block) return;
     const key = block.dataset.cat;
+    const W = grid.clientWidth;
+    const base = { key, block, W, px: e.clientX, py: e.clientY, x: block.offsetLeft, y: block.offsetTop, w: block.offsetWidth, h: block.offsetHeight };
     if(e.target.closest(".block-resize")){
-      const gap = 10, colW = (grid.clientWidth + gap) / 12;
-      drag = { mode: "resize", key, block, x: e.clientX, y: e.clientY, w: block.offsetWidth, h: block.offsetHeight, colW, gap };
+      drag = Object.assign({ mode: "resize" }, base);
     } else if(!e.target.closest("input, button, select, textarea")){
-      drag = { mode: "move", key, block };
+      drag = Object.assign({ mode: "move" }, base);
       block.classList.add("dragging");
     } else return;
     e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId);
@@ -965,28 +999,32 @@ function bindLayoutEvents(){
   });
   grid.addEventListener("pointermove", e => {
     if(!drag) return;
-    if(drag.mode === "resize"){
-      const span = Math.max(MIN_SPAN, Math.min(12, Math.round((drag.w + (e.clientX - drag.x) + drag.gap) / drag.colW)));
-      const height = Math.max(MIN_HEIGHT, Math.round(drag.h + (e.clientY - drag.y)));
-      layout.blocks[drag.key] = { span, height };
-      applyLayout();
+    const dx = e.clientX - drag.px, dy = e.clientY - drag.py, W = drag.W;
+    const p = posOf(drag.key);
+    if(drag.mode === "move"){
+      const w = p.w;
+      p.x = Math.max(0, Math.min(1 - w, snap((drag.x + dx) / W, 0.01)));
+      p.y = Math.max(0, snap(drag.y + dy, 5));
+      // aimantation : s'aligne sur le haut ou le bord gauche d'une autre case si elle est proche (8 px)
+      drag.block.parentNode.querySelectorAll(".budget-block").forEach(o => {
+        if(o === drag.block) return;
+        if(Math.abs(o.offsetTop - p.y) <= 8) p.y = o.offsetTop;
+        if(Math.abs(o.offsetLeft / W - p.x) <= 8 / W) p.x = Math.max(0, Math.min(1 - w, o.offsetLeft / W));
+      });
     } else {
-      const under = document.elementsFromPoint(e.clientX, e.clientY).find(el => el.classList && el.classList.contains("budget-block") && el !== drag.block);
-      if(under){
-        const from = layout.order.indexOf(drag.key), to = layout.order.indexOf(under.dataset.cat);
-        if(from !== -1 && to !== -1 && from !== to){
-          layout.order.splice(from, 1);
-          layout.order.splice(to, 0, drag.key);
-          applyLayout();
-        }
-      }
+      p.w = Math.max(MIN_W, Math.min(1 - p.x, snap((drag.w + dx) / W, 0.01)));
+      p.h = Math.max(MIN_H, snap(drag.h + dy, 5));
+      p.y = drag.y;
     }
+    layout.pos[drag.key] = p;
+    applyLayout(drag.key);
   });
   const end = () => {
     if(!drag) return;
     drag.block.classList.remove("dragging");
+    const key = drag.key;
     drag = null;
-    saveLayout();
+    applyLayout(key, true);
   };
   grid.addEventListener("pointerup", end);
   grid.addEventListener("pointercancel", end);
@@ -1004,6 +1042,7 @@ function addLine(catKey){
   const row = wrapper.firstElementChild;
   listEl.appendChild(row);
   saveState();
+  applyLayout(null, true);
   const nameInput = row.querySelector(".line-name");
   if(nameInput) nameInput.focus();
 }
@@ -1077,6 +1116,7 @@ function updateInvestPocket(){
         : "Dépassement : " + fmtPct(-leftPct) + " au-dessus de ce que tu peux investir";
     }
   }
+  applyLayout(); // le texte d'aide peut changer la hauteur de la case
   // ce qu'il reste à investir : diminue à chaque ligne d'investissement ajoutée
   const left = base - planned;
 
@@ -1170,6 +1210,7 @@ function bindBudgetPanelEvents(){
       const container = delBtn.closest("[data-list-for]");
       deleteLine(container, row.dataset.id);
       row.remove();
+      applyLayout(null, true);
       refreshComputedForLines();
       return;
     }
