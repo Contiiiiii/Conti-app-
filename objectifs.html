@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Objectifs</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#0B0B12;--surface:#15141F;--raised:#1E1B2E;--border:#2A2740;--violet:#6D4AFF;--accent:#5EEAD4;--number:#5EEAD4;--text:#D8D0FF;--muted:#A19DB8;--success:#3DD68C;--warning:#F5A524;--danger:#FF5C70;--badge-bg:#6D4AFF26;--badge-text:#B9A8FF;--focus:#6D4AFF40}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;min-height:100vh;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.5;color:var(--text);background:linear-gradient(45deg,#0B0B12,#2A1B5C);background-attachment:fixed}
+.bg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.bg i{position:absolute;background:#6D4AFF;filter:blur(2.5vw)}
+.n{color:var(--number);font-variant-numeric:tabular-nums;font-weight:700}
+.l{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.mut{color:var(--muted)}
+.wrap{position:relative;z-index:1;padding:16px 16px 48px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sp{justify-content:space-between}
+h1,h2,h3{margin:0;font-weight:600;color:var(--text)}
+h1{font-size:18px}
+button,select,input,textarea{font-family:inherit;font-size:14px;color:var(--text)}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--border);background:transparent;cursor:pointer;transition:background .16s,border-color .16s}
+.btn:hover{background:var(--raised)}
+.btn.pri{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:600}
+.btn.dng{background:#FF5C7026;color:var(--danger);border-color:transparent}
+.btn.sm{min-height:44px;padding:0 12px}
+input[type=text],select{background:var(--bg);border:1px solid var(--border);border-radius:12px;min-height:44px;padding:0 12px;width:100%}
+input:focus,select:focus,button:focus-visible{outline:none;border-color:var(--violet);box-shadow:0 0 0 3px var(--focus)}
+.top{margin-bottom:12px}
+.years{display:flex;gap:4px;flex-wrap:wrap}
+.years button{min-height:44px;padding:0 16px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--muted);cursor:pointer}
+.years button.on{background:var(--raised);color:var(--text);border-color:var(--violet);font-weight:600}
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;background:var(--badge-bg);color:var(--badge-text)}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px}
+.kpi .n{font-size:28px;display:block}
+.scroll{overflow-x:auto;padding-bottom:8px}
+.cols{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
+.col{padding:0}
+.qh{background:var(--violet);border-radius:12px 28px 28px 12px;padding:12px 20px;margin-bottom:12px}
+.qh .t{font-weight:700;font-size:16px;color:var(--text)}
+.qh .n{color:var(--accent)}
+.bar{height:6px;border-radius:3px;background:#0B0B1266;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:3px;transition:width .2s}
+.th{background:transparent!important;border:0!important;border-bottom:1px dashed #D8D0FF66!important;border-radius:0!important;min-height:36px!important;padding:0!important;margin-top:4px;color:var(--text)}
+.th::placeholder{color:#D8D0FFAA}
+.rail{height:3px;background:var(--violet);margin:-45px 0 42px;position:relative;z-index:0;opacity:0}
+.drop{display:flex;flex-direction:column;align-items:center;height:28px;color:var(--violet)}
+.drop i{flex:1;width:2px;background:var(--violet)}
+.drop b{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid var(--violet)}
+.link{display:flex;flex-direction:column;align-items:center;height:22px}
+.link i{flex:1;width:2px;background:var(--violet)}
+.link b{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--violet)}
+.age{font-weight:700;font-size:15px;color:var(--text);padding:0 20px 4px;min-height:24px}
+.theme{margin:0 0 12px}
+.goal{margin-bottom:8px;border:1px solid var(--border);background:var(--surface);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.goal.done .gt{color:var(--muted);text-decoration:line-through}
+.gh{display:flex;align-items:center;gap:4px}
+.chk{flex:none;width:44px;height:44px;border:0;background:transparent;cursor:pointer;display:grid;place-items:center}
+.chk span{width:22px;height:22px;border-radius:7px;border:2px solid var(--violet);display:block}
+.done .chk span{background:var(--accent);border-color:var(--accent)}
+.gt{flex:1;text-align:left;border:0;background:transparent;cursor:pointer;min-height:44px;padding:0 8px 0 0;color:var(--text)}
+.edit{border-top:1px solid var(--border);padding:12px;display:grid;gap:8px}
+.add{display:flex;gap:8px;margin-top:12px}
+.empty{padding:12px;border:1px dashed var(--border);border-radius:12px;color:var(--muted)}
+.note{font-size:12px;color:var(--muted);border-left:3px solid var(--border);padding-left:10px;margin:16px 0 0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9;background:var(--raised);border:1px solid var(--accent);border-radius:12px;padding:10px 16px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+@media (min-width:720px){.kpis{grid-template-columns:repeat(4,1fr)}.cols{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:1100px){.wrap{padding:20px 32px 48px}.cols{grid-template-columns:repeat(4,1fr)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.apps{position:relative;z-index:1;display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 0}
+.apps a{min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);text-decoration:none;transition:background .16s,border-color .16s}
+.apps a:hover{background:var(--raised)}
+.apps a.on{border-color:var(--violet);background:var(--raised)}
+.syncb{border:0;cursor:pointer;min-height:44px;padding:0 14px}
+dialog{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:16px;width:min(92vw,400px);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(11,11,18,.8)}
+#auth form{display:grid;gap:12px;margin-top:12px}
+.err{color:var(--danger);font-size:13px;min-height:18px}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true">
+  <i style="width:46vw;height:38vw;left:-10vw;top:8vh;opacity:.18;border-radius:60% 40% 55% 45%/50% 60% 40% 50%"></i>
+  <i style="width:38vw;height:30vw;right:-8vw;top:-6vh;opacity:.24;border-radius:45% 55% 40% 60%/55% 45% 60% 40%"></i>
+  <i style="width:34vw;height:42vw;left:30vw;top:40vh;opacity:.12;border-radius:55% 45% 60% 40%/40% 60% 45% 55%"></i>
+  <i style="width:40vw;height:28vw;right:4vw;bottom:-8vh;opacity:.2;border-radius:50% 50% 45% 55%/60% 40% 55% 45%"></i>
+  <i style="width:28vw;height:34vw;left:-6vw;bottom:-10vh;opacity:.15;border-radius:40% 60% 50% 50%/50% 50% 60% 40%"></i>
+</div>
+<nav class="apps" aria-label="Mes apps"><a href="./">Budget</a><a href="tracker.html">Tracker</a><a href="objectifs.html" class="on" aria-current="page">Objectifs</a><a href="calculateur.html">Calculateur d'intérêts</a><a href="salaire.html">Années de salaire</a><a href="solo-mining.html">Solo mining</a></nav>
+<div class="wrap">
+  <div class="card top row sp">
+    <div class="row"><h1>Objectifs</h1><div class="years" id="years"></div></div>
+    <div class="row"><button class="syncb" id="syncbadge" data-a="syncmenu" aria-label="Synchronisation"></button><button class="btn" id="exp">Exporter</button><button class="btn" id="imp">Importer</button></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="scroll"><div class="cols" id="cols"></div></div>
+  <div class="note">Hypothèses : l'avancement = objectifs cochés divisés par objectifs du trimestre. Les données restent dans ce navigateur : exporte régulièrement en JSON pour les garder en sécurité. Touche un objectif pour le modifier, le déplacer ou le retirer.</div>
+</div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<dialog id="auth"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  var KEY = 'conti_objectifs_v1', KEYY = 'conti_objectifs_year', KD = 'conti_objectifs_dirty', KBAK = 'conti_objectifs_backup';
+  var URL_ = 'https://fgassqywgdhicqlnuaxo.supabase.co', KEYP = 'sb_publishable_XGm05ea3ZsH41BakP-X9bQ_pVbnj-7o';
+  var KS = 'objectifs_session', KN = 'objectifs_nosync', KL = 'objectifs_lastsync', KB = 'objectifs_base';
+  var NBSP = ' ';
+  function seed() {
+    var g = [], id = 1;
+    function a(y, q, list) { list.forEach(function (t) { g.push({ id: 's' + (id++), y: y, q: q, t: t, done: false, u: '' }); }); }
+    a(2026, 1, ['Heures de conduite', 'Vente crypto', 'Travail', 'Routine sport maison', 'Fiche tracking', 'Plan de lecture']);
+    a(2026, 2, ['Permis et voiture', 'Travail en frontière', 'Logement frontière', 'Plan GoMining DCA']);
+    a(2026, 3, ['Préparation projet GTA', 'Travail en Suisse', 'Routine faite', 'Formation CPT', 'Formation IA Claude']);
+    a(2026, 4, ['Lancement projet GTA', 'Lancement projet boîte IA']);
+    a(2027, 1, ['Farming', '10K sur le TEC']);
+    a(2027, 2, ['Farming']); a(2027, 3, ['Farming']); a(2027, 4, ['Farming']);
+    a(2028, 1, ['Farming', 'Achat Mercedes']);
+    return { app: 'objectifs', version: 1, goals: g, themes: {}, tu: {}, del: {}, years: [2026, 2027, 2028], rev: '' };
+  }
+  var S;
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  if (!S || !Array.isArray(S.goals)) S = seed();
+  S.goals.forEach(function (g) { g.id = String(g.id); if (typeof g.id === 'string' && /^\d+$/.test(g.id)) g.id = 'm' + g.id; if (!g.u) g.u = ''; });
+  S.themes = S.themes || {}; S.tu = S.tu || {}; S.del = S.del || {}; S.years = S.years && S.years.length ? S.years : [2026, 2027, 2028];
+  var year = +localStorage.getItem(KEYY) || 2027; if (S.years.indexOf(year) < 0) year = S.years[0];
+  var open = null;
+
+  function $(s) { return document.querySelector(s); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function toast(m) { var t = $('#toast'); t.textContent = m; t.classList.add('on'); setTimeout(function () { t.classList.remove('on'); }, 2400); }
+  function now() { return new Date().toISOString(); }
+  function age(y) { return y - 2005; }
+  function find(id) { return S.goals.filter(function (g) { return g.id === id; })[0]; }
+  function newId() { return 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function persistLocal() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function save() { S.rev = now(); persistLocal(); try { localStorage.setItem(KD, '1'); } catch (e) {} Sync.later(); }
+
+  /* ---------- Fusion et nettoyage ---------- */
+  function clean(d) {
+    if (!d || !Array.isArray(d.goals)) return null;
+    var ids = {}, out = { app: 'objectifs', version: 1, goals: [], themes: {}, tu: {}, del: {}, years: [], rev: typeof d.rev === 'string' ? d.rev : '' };
+    d.goals.forEach(function (g) {
+      if (!g || typeof g.id !== 'string' || g.id.length > 40 || ids[g.id] || typeof g.t !== 'string') return;
+      var y = +g.y, q = +g.q; if (!(y >= 2000 && y <= 2100) || !(q >= 1 && q <= 4)) return;
+      ids[g.id] = 1; out.goals.push({ id: g.id, y: y, q: q, t: g.t.slice(0, 200), done: !!g.done, u: typeof g.u === 'string' ? g.u : '' });
+    });
+    Object.keys(d.themes || {}).forEach(function (k) { if (/^\d{4}-[1-4]$/.test(k) && typeof d.themes[k] === 'string') { out.themes[k] = d.themes[k].slice(0, 100); out.tu[k] = (d.tu && typeof d.tu[k] === 'string') ? d.tu[k] : ''; } });
+    Object.keys(d.del || {}).forEach(function (k) { if (typeof d.del[k] === 'string') out.del[k] = d.del[k]; });
+    (d.years || []).forEach(function (y) { y = +y; if (y >= 2000 && y <= 2100 && out.years.indexOf(y) < 0) out.years.push(y); });
+    out.goals.forEach(function (g) { if (out.years.indexOf(g.y) < 0) out.years.push(g.y); });
+    out.years.sort(); if (!out.years.length) out.years = [2026, 2027, 2028];
+    return out;
+  }
+  function merge(loc, rem) {
+    var out = { app: 'objectifs', version: 1, goals: [], themes: {}, tu: {}, del: {}, years: [], rev: rem.rev || '' };
+    [rem.del, loc.del].forEach(function (m) { Object.keys(m).forEach(function (k) { if (!out.del[k] || m[k] > out.del[k]) out.del[k] = m[k]; }); });
+    var by = {}; rem.goals.forEach(function (g) { by[g.id] = g; });
+    var order = loc.goals.map(function (g) { return g.id; });
+    loc.goals.forEach(function (g) { var r = by[g.id]; by[g.id] = !r || (g.u || '') >= (r.u || '') ? g : r; });
+    rem.goals.forEach(function (g) { if (order.indexOf(g.id) < 0) order.push(g.id); });
+    order.forEach(function (id) { var g = by[id]; if (out.del[id] && out.del[id] > (g.u || '')) return; out.goals.push(g); });
+    var keys = {}; Object.keys(rem.themes).concat(Object.keys(loc.themes)).forEach(function (k) { keys[k] = 1; });
+    Object.keys(keys).forEach(function (k) {
+      var lt = loc.tu[k] || '', rt = rem.tu[k] || '', useL = k in loc.themes && (!(k in rem.themes) || lt >= rt);
+      out.themes[k] = useL ? loc.themes[k] : rem.themes[k]; out.tu[k] = useL ? lt : rt;
+    });
+    loc.years.concat(rem.years).forEach(function (y) { if (out.years.indexOf(y) < 0) out.years.push(y); });
+    out.years.sort(); return out;
+  }
+
+  /* ---------- Synchronisation Supabase (clé publique, table protégée par RLS) ---------- */
+  var Sync = (function () {
+    var sess = null, busy = false, again = false, timer = null, state = 'off', lastErr = '';
+    try { sess = JSON.parse(localStorage.getItem(KS)); } catch (e) {}
+    if (sess && !sess.r) sess = null;
+    function stamp() { return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date()).replace(',', ''); }
+    function dirty() { return localStorage.getItem(KD) === '1'; }
+    function label() {
+      if (!sess) return 'Local seulement';
+      if (state === 'sync') return 'Synchro en cours';
+      if (state === 'err') return 'Erreur de synchro';
+      return dirty() ? 'En attente' : 'Synchronisé';
+    }
+    function statusHtml() {
+      if (!sess) return 'Non connecté : les données restent seulement sur cet appareil.';
+      var last = localStorage.getItem(KL) || '';
+      if (state === 'sync') return 'Synchronisation en cours...';
+      if (state === 'err') return 'Erreur : ' + esc(lastErr) + '. Tes données sont gardées ici et seront renvoyées automatiquement.';
+      if (dirty()) return 'Modifications en attente d\'envoi (' + esc(sess.email || '') + ').';
+      return 'Synchronisé' + (last ? ' le ' + esc(last) : '') + ' (' + esc(sess.email || '') + ').';
+    }
+    function setState(s, err) { state = s; lastErr = err || ''; badge(); var el = $('#syncstat'); if (el) el.innerHTML = statusHtml(); }
+    function badge() { var b = $('#syncbadge'); if (b) b.textContent = label(); }
+    function saveSess() { try { localStorage.setItem(KS, JSON.stringify(sess)); } catch (e) {} }
+    function fail(msg, st) { var e = new Error(msg); e.st = st; return e; }
+    async function authCall(grant, body) {
+      var r = await fetch(URL_ + '/auth/v1/token?grant_type=' + grant, { method: 'POST', headers: { 'apikey': KEYP, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      var j = {}; try { j = await r.json(); } catch (e) {}
+      if (!r.ok) throw fail(j.error_description || j.msg || j.message || 'connexion refusée', r.status);
+      sess = { a: j.access_token, r: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000 - 60000, email: (j.user && j.user.email) || (sess && sess.email) || '' };
+      saveSess();
+    }
+    async function token() {
+      if (!sess) throw fail('non connecté', 0);
+      if (Date.now() > sess.exp) {
+        try { await authCall('refresh_token', { refresh_token: sess.r }); }
+        catch (e) { if (e.st === 400 || e.st === 401 || e.st === 403) logout(true); throw e; }
+      }
+      return sess.a;
+    }
+    async function rest(method, qs, body) {
+      var t = await token(), hd = { 'apikey': KEYP, 'Authorization': 'Bearer ' + t, 'Content-Type': 'application/json' };
+      if (method === 'POST') hd['Prefer'] = 'resolution=merge-duplicates,return=minimal';
+      var r = await fetch(URL_ + '/rest/v1/user_data' + qs, { method: method, headers: hd, body: body ? JSON.stringify(body) : undefined });
+      if (!r.ok) { var j = {}; try { j = await r.json(); } catch (e) {} throw fail(j.message || ('erreur ' + r.status), r.status); }
+      return method === 'GET' ? r.json() : null;
+    }
+    function backup() { try { localStorage.setItem(KBAK, JSON.stringify(S)); } catch (e) {} }
+    async function push() {
+      if (!S.rev) { S.rev = now(); persistLocal(); }
+      var snap = S.rev;
+      await rest('POST', '?on_conflict=user_id,app', { app: 'objectifs', data: S });
+      try { localStorage.setItem(KB, snap); } catch (e) {}
+      if (S.rev === snap) { try { localStorage.removeItem(KD); } catch (e) {} }
+    }
+    async function run() {
+      if (!sess) return;
+      if (busy) { again = true; return; }
+      busy = true; setState('sync');
+      try {
+        var rows = await rest('GET', '?app=eq.objectifs&select=data'), remote = rows[0] && rows[0].data, rc = clean(remote), d = dirty();
+        if (!rc) { await push(); }
+        else if (rc.rev && (rc.rev === localStorage.getItem(KB) || rc.rev === S.rev)) { try { localStorage.setItem(KB, rc.rev); } catch (e) {} if (d) await push(); }
+        else if (!d) { backup(); S = rc; persistLocal(); try { localStorage.setItem(KB, S.rev); } catch (e) {} if (S.years.indexOf(year) < 0) year = S.years[0]; render(); }
+        else { backup(); S = merge(clean(S) || S, rc); S.rev = now(); persistLocal(); await push(); render(); toast('Données fusionnées avec celles du serveur'); }
+        try { localStorage.setItem(KL, stamp()); } catch (e) {}
+        setState('ok');
+      } catch (e) { setState('err', e && e.st ? e.message : 'réseau indisponible'); }
+      busy = false;
+      if (again) { again = false; later(); }
+    }
+    function later() { if (!sess) return; badge(); clearTimeout(timer); timer = setTimeout(run, 1200); }
+    function logout(silent) { sess = null; try { localStorage.removeItem(KS); } catch (e) {} setState('off'); if (!silent) toast('Déconnecté. Les données restent sur cet appareil.'); }
+    function panel(msg) {
+      var d = $('#auth');
+      if (sess) {
+        d.innerHTML = '<h2>Synchronisation</h2><div class="mut" id="syncstat" style="margin:8px 0 16px">' + statusHtml() + '</div><div class="row"><button class="btn" id="async">Synchroniser</button><button class="btn" id="aout">Se déconnecter</button><button class="btn" id="aclose">Fermer</button></div>';
+        if (!d.open) d.showModal();
+        $('#async').onclick = run; $('#aclose').onclick = function () { d.close(); };
+        $('#aout').onclick = function () { logout(); d.close(); };
+        return;
+      }
+      d.innerHTML = '<h2>Connexion</h2><div class="mut" style="margin-top:4px">Ton compte privé : tes objectifs sont enregistrés en ligne et disponibles sur tous tes appareils.</div>' +
+        '<form id="authf"><div><label class="l" for="ae">E-mail</label><input type="email" id="ae" name="username" autocomplete="username" required></div>' +
+        '<div><label class="l" for="ap">Mot de passe</label><input type="password" id="ap" name="password" autocomplete="current-password" required></div>' +
+        '<div class="err" id="aerr" role="alert">' + esc(msg || '') + '</div>' +
+        '<button class="btn pri" type="submit" id="abtn">Se connecter</button><button class="btn" type="button" id="askip">Continuer sans synchro</button></form>';
+      if (!d.open) d.showModal();
+      $('#askip').onclick = function () { try { localStorage.setItem(KN, '1'); } catch (e) {} d.close(); };
+      $('#authf').onsubmit = async function (ev) {
+        ev.preventDefault(); var b = $('#abtn'); b.disabled = true; b.textContent = 'Connexion...';
+        try {
+          await authCall('password', { email: $('#ae').value.trim(), password: $('#ap').value });
+          try { localStorage.removeItem(KN); } catch (e) {} d.close(); d.innerHTML = '';
+          await run(); if (state === 'ok') toast('Connecté et synchronisé');
+        } catch (e) {
+          b.disabled = false; b.textContent = 'Se connecter';
+          $('#aerr').textContent = e.st === 400 ? 'E-mail ou mot de passe incorrect.' : ('Connexion impossible : ' + (e.message || 'réseau'));
+        }
+      };
+    }
+    function init() {
+      badge();
+      if (sess) run(); else if (localStorage.getItem(KN) !== '1') panel();
+      window.addEventListener('online', later);
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') run(); });
+    }
+    return { init: init, later: later, panel: panel, badge: badge };
+  })();
+
+  /* ---------- Affichage ---------- */
+  function render() {
+    $('#years').innerHTML = S.years.map(function (y) { return '<button data-a="year" data-y="' + y + '" class="' + (y === year ? 'on' : '') + '">' + y + '</button>'; }).join('') +
+      '<button data-a="addyear">Ajouter ' + (Math.max.apply(null, S.years) + 1) + '</button>';
+    var yg = S.goals.filter(function (g) { return g.y === year; }), dn = yg.filter(function (g) { return g.done; }).length;
+    var pct = yg.length ? Math.round(100 * dn / yg.length) : 0;
+    $('#kpis').innerHTML =
+      '<div class="kpi"><div class="l">Année</div><span class="n">' + year + '</span></div>' +
+      '<div class="kpi"><div class="l">Objectifs</div><span class="n">' + yg.length + '</span></div>' +
+      '<div class="kpi"><div class="l">Faits</div><span class="n">' + dn + ' / ' + yg.length + '</span></div>' +
+      '<div class="kpi"><div class="l">Avancement</div><span class="n">' + pct + NBSP + '%</span></div>';
+    var h = '';
+    for (var q = 1; q <= 4; q++) {
+      var gs = yg.filter(function (g) { return g.q === q; }), d = gs.filter(function (g) { return g.done; }).length, p = gs.length ? Math.round(100 * d / gs.length) : 0;
+      var th = S.themes[year + '-' + q] || '';
+      h += '<section class="col" aria-label="T' + q + ' ' + year + '"><div class="qh"><div class="row sp"><span class="t">T' + q + ' ' + year + '</span><span class="n">' + d + ' / ' + gs.length + '</span></div>' +
+        '<div class="bar"><i style="width:' + p + '%"></i></div></div>' +
+        '<div class="theme"><label class="l" for="th' + q + '">Thème du trimestre</label><input type="text" id="th' + q + '" data-a="theme" data-q="' + q + '" value="' + esc(th) + '" placeholder="Ex. Lancer le projet"></div>';
+      if (!gs.length) h += '<div class="empty">Aucun objectif pour ce trimestre.</div>';
+      gs.forEach(function (g) {
+        var isOpen = open === g.id;
+        h += '<div class="goal' + (g.done ? ' done' : '') + '"><div class="gh"><button class="chk" data-a="done" data-id="' + g.id + '" aria-label="Marquer fait ou pas fait : ' + esc(g.t) + '" aria-pressed="' + g.done + '"><span></span></button>' +
+          '<button class="gt" data-a="open" data-id="' + g.id + '" aria-expanded="' + isOpen + '">' + esc(g.t) + '</button></div>';
+        if (isOpen) {
+          h += '<div class="edit"><label class="l" for="et">Objectif</label><input type="text" id="et" value="' + esc(g.t) + '" data-a="text" data-id="' + g.id + '">' +
+            '<label class="l" for="eq">Trimestre</label><select id="eq" data-a="move" data-id="' + g.id + '">' +
+            S.years.map(function (y) { return [1, 2, 3, 4].map(function (qq) { return '<option value="' + y + '-' + qq + '"' + (y === g.y && qq === g.q ? ' selected' : '') + '>T' + qq + ' ' + y + '</option>'; }).join(''); }).join('') + '</select>' +
+            '<div class="row"><button class="btn sm" data-a="up" data-id="' + g.id + '">Monter</button><button class="btn sm" data-a="down" data-id="' + g.id + '">Descendre</button><button class="btn sm dng" data-a="del" data-id="' + g.id + '">Retirer</button></div></div>';
+        }
+        h += '</div>';
+      });
+      h += '<div class="add"><label class="l" for="add' + q + '" style="position:absolute;left:-9999px">Nouvel objectif T' + q + '</label><input type="text" id="add' + q + '" data-q="' + q + '" placeholder="Nouvel objectif" data-a="addtext"><button class="btn" data-a="add" data-q="' + q + '">Ajouter</button></div></section>';
+    }
+    $('#cols').innerHTML = h;
+    Sync.badge();
+  }
+
+  function addGoal(q) {
+    var inp = $('#add' + q), t = inp.value.trim(); if (!t) return;
+    S.goals.push({ id: newId(), y: year, q: q, t: t.slice(0, 200), done: false, u: now() }); save(); render();
+    var again = $('#add' + q); if (again) again.focus();
+  }
+  function swap(id, dir) {
+    var g = find(id), i = S.goals.indexOf(g), j = i + dir;
+    while (j >= 0 && j < S.goals.length && !(S.goals[j].y === g.y && S.goals[j].q === g.q)) j += dir;
+    if (j < 0 || j >= S.goals.length) return;
+    S.goals[i] = S.goals[j]; S.goals[j] = g; save(); render();
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-a]'); if (!b) return;
+    var a = b.dataset.a, id = b.dataset.id;
+    if (a === 'year') { year = +b.dataset.y; try { localStorage.setItem(KEYY, year); } catch (x) {} open = null; render(); }
+    else if (a === 'addyear') { var ny = Math.max.apply(null, S.years) + 1; S.years.push(ny); year = ny; try { localStorage.setItem(KEYY, year); } catch (x) {} save(); render(); }
+    else if (a === 'done') { var g = find(id); g.done = !g.done; g.u = now(); save(); render(); }
+    else if (a === 'open') { open = open === id ? null : id; render(); if (open) { var t = $('#et'); if (t) t.focus(); } }
+    else if (a === 'add') addGoal(+b.dataset.q);
+    else if (a === 'up') swap(id, -1);
+    else if (a === 'down') swap(id, 1);
+    else if (a === 'syncmenu') Sync.panel();
+    else if (a === 'del') {
+      if (b.dataset.sure) { S.goals = S.goals.filter(function (x) { return x.id !== id; }); S.del[id] = now(); open = null; save(); render(); toast('Objectif retiré'); }
+      else { b.dataset.sure = '1'; b.textContent = 'Confirmer le retrait'; }
+    }
+  });
+  document.addEventListener('change', function (e) {
+    var b = e.target, a = b.dataset.a; if (!a) return;
+    if (a === 'text') { var g = find(b.dataset.id), v = b.value.trim(); if (v) { g.t = v.slice(0, 200); g.u = now(); save(); render(); } }
+    else if (a === 'move') { var g2 = find(b.dataset.id), p = b.value.split('-'); g2.y = +p[0]; g2.q = +p[1]; g2.u = now(); open = null; save(); render(); toast('Déplacé en T' + p[1] + ' ' + p[0]); }
+  });
+  document.addEventListener('input', function (e) {
+    var b = e.target; if (b.dataset.a === 'theme') { var k = year + '-' + b.dataset.q; S.themes[k] = b.value.slice(0, 100); S.tu[k] = now(); save(); }
+  });
+  document.addEventListener('keydown', function (e) {
+    var b = e.target; if (e.key === 'Enter' && b.dataset && b.dataset.a === 'addtext') addGoal(+b.dataset.q);
+  });
+  $('#exp').addEventListener('click', function () {
+    var blob = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'objectifs-conti.json'; a.click(); toast('Sauvegarde exportée');
+  });
+  $('#imp').addEventListener('click', function () { $('#file').click(); });
+  $('#file').addEventListener('change', function () {
+    var f = this.files[0]; if (!f) return; var r = new FileReader();
+    r.onload = function () { try { var d = clean(JSON.parse(r.result)); if (!d) throw 0; S = d; save(); if (S.years.indexOf(year) < 0) year = S.years[0]; render(); toast('Sauvegarde importée'); } catch (x) { toast('Fichier invalide'); } };
+    r.readAsText(f); this.value = '';
+  });
+  render();
+  Sync.init();
+})();
+</script>
+</body>
+</html>
