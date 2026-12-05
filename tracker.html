@@ -26,8 +26,18 @@ body{margin:0;min-height:100vh;font-family:Inter,system-ui,sans-serif;font-size:
 .n{color:var(--number);font-variant-numeric:tabular-nums;font-weight:700}
 .l{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .mut{color:var(--muted)}
-.app{position:relative;z-index:1;display:grid;grid-template-columns:1fr;max-width:1200px;margin:0 auto}
-.side{display:none}
+.app{position:relative;z-index:1;display:grid;grid-template-columns:1fr;max-width:none;margin:0 auto}
+.side{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:16px 16px 0;padding:12px 16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.side .brand{font-size:18px;font-weight:700;color:var(--text)}
+.side .nav{display:none;gap:4px}
+.side #top{display:flex;align-items:center;gap:12px;margin-left:auto}
+.side #top .l{white-space:nowrap}
+.syncb{font-size:12px;border-radius:999px;padding:4px 12px;background:var(--badge-bg);color:var(--badge-text);white-space:nowrap}
+.kpis4{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+.kpis4 .kpi .n{font-size:28px}
+.tgrid{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
+.tgrid>div{min-width:0}
+.mini{display:grid;grid-template-columns:1fr;gap:12px}
 main{padding:16px 16px 96px;min-width:0}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .card.hl{background:var(--raised);border-color:var(--accent)}
@@ -100,7 +110,7 @@ table.t td{padding:8px;border-bottom:1px solid var(--border);vertical-align:top}
 .jgrid{display:grid;grid-template-columns:1fr;gap:12px}
 .only-desk{display:none}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
-.tabs button,.side button{min-height:56px;border:0;background:transparent;color:var(--muted);cursor:pointer;border-top:3px solid transparent}
+.tabs button{min-height:56px;border:0;background:transparent;color:var(--muted);cursor:pointer;border-top:3px solid transparent}
 .tabs button.on{background:var(--raised);color:var(--text);border-top-color:var(--violet);font-weight:600}
 dialog{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:16px;width:min(92vw,380px);box-shadow:0 8px 24px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(11,11,18,.8)}
@@ -117,14 +127,15 @@ dialog::backdrop{background:rgba(11,11,18,.8)}
   .hab{grid-template-columns:1fr auto;align-items:center}
 }
 @media (min-width:1000px){
-  .app{grid-template-columns:220px minmax(0,1fr)}
-  .side{display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;padding:24px 12px;background:var(--surface);border-right:1px solid var(--border)}
-  .side .brand{font-size:20px;font-weight:700;padding:0 12px 16px;color:var(--text)}
-  .side button{text-align:left;padding:0 12px;border-top:0;border-left:3px solid transparent;border-radius:12px;min-height:44px}
-  .side button.on{background:var(--raised);color:var(--text);border-left-color:var(--violet);font-weight:600}
+  .side{margin:20px 32px 0}
+  .side .nav{display:flex}
+  .side .nav button{min-height:44px;padding:0 16px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--muted);cursor:pointer}
+  .side .nav button.on{background:var(--raised);color:var(--text);border-color:var(--violet);font-weight:600}
   .tabs{display:none}
   main{padding:24px 32px 48px}
-  .jgrid{grid-template-columns:420px minmax(0,1fr);align-items:start}
+  .kpis4{grid-template-columns:repeat(4,1fr)}
+  .tgrid{grid-template-columns:minmax(340px,5fr) minmax(0,7fr)}
+  .mini{grid-template-columns:1fr 1fr}
   .only-desk{display:block}
   .only-mob{display:none}
   #toast{bottom:24px}
@@ -150,16 +161,18 @@ dialog::backdrop{background:rgba(11,11,18,.8)}
 
 <nav class="apps" aria-label="Mes apps"><a href="./">Budget</a><a href="tracker.html" class="on" aria-current="page">Tracker</a><a href="calculateur.html">Calculateur d'intérêts</a><a href="salaire.html">Années de salaire</a><a href="solo-mining.html">Solo mining</a></nav>
 <div class="app">
-  <aside class="side" aria-label="Navigation">
+  <header class="side" aria-label="Navigation">
     <div class="brand">Tracker</div>
-    <button data-a="nav" data-v="jour">Journée</button>
-    <button data-a="nav" data-v="mois">Mois</button>
-    <button data-a="nav" data-v="bilan">Bilan du mois</button>
-    <button data-a="nav" data-v="reglages">Réglages</button>
-  </aside>
+    <nav class="nav only-desk" aria-label="Sections">
+      <button data-a="nav" data-v="jour">Tout en un</button>
+      <button data-a="nav" data-v="bilan">Bilan détaillé</button>
+      <button data-a="nav" data-v="reglages">Réglages</button>
+    </nav>
+    <div id="top"></div>
+    <span class="syncb" id="syncbadge"></span>
+  </header>
   <main>
-    <div class="card row sp" id="top"></div>
-    <section class="view" id="v-jour"><div class="jgrid"><div id="entry"></div><div id="dpanel" class="only-desk"></div></div></section>
+    <section class="view" id="v-jour"><div id="kbar"></div><div class="tgrid"><div id="entry"></div><div id="dpanel"></div></div></section>
     <section class="view" id="v-mois"><div id="mpanel"></div></section>
     <section class="view" id="v-bilan"></section>
     <section class="view" id="v-reglages"></section>
@@ -473,6 +486,13 @@ function renderTop() {
     '<select id="msel" data-a="msel">' + keys.map(function (k) { return '<option value="' + k + '"' + (k === mk() ? ' selected' : '') + '>' + monthName(k) + '</option>'; }).join('') + '</select>' +
     '<button class="btn" data-a="month" data-n="1" aria-label="Mois suivant">Suiv.</button></div>' +
     '<div class="l">' + N(daysIn(mk())) + ' jours</div>';
+  renderBadge();
+}
+
+function renderBadge() {
+  var el = $('#syncbadge'); if (!el) return;
+  var t = Sync.statusHtml().replace(/<[^>]+>/g, '');
+  el.textContent = !Sync.on() ? 'Local seulement' : /^Erreur/.test(t) ? 'Erreur de synchro' : /attente/.test(t) ? 'En attente' : /cours/.test(t) ? 'Synchro en cours' : 'Synchronisé';
 }
 
 function segHtml(h, v) {
@@ -511,14 +531,19 @@ function renderEntry() {
 }
 
 // Panneau du mois : chiffres clés, courbe du score, matrice habitudes x jours
-function renderPanel(el, tag) {
+function renderPanel(el, tag, full) {
   var m = mk(), n = daysIn(m), hs = habitsOf(m), days = [], sc = [], tot = 0, cnt = 0;
   for (var i = 1; i <= n; i++) { var d = m + '-' + (i < 10 ? '0' : '') + i, s = scoreOf(d); days.push(d); sc.push(s ? Math.round(s.pct) : null); if (s) { tot += s.pct; cnt++; } }
   var vis = hs.filter(function (h) { return !h.archived || days.some(function (d) { return getV(d, h.id) !== undefined; }); });
-  var h = '<div class="kpis"><div class="kpi"><div class="l">Score moyen</div><span class="n">' + (cnt ? Math.round(tot / cnt) + NBSP + '%' : '-') + '</span></div>' +
+  var best = 0, bestD = null; sc.forEach(function (v, i) { if (v !== null && v > best) { best = v; bestD = i + 1; } });
+  var kp = '<div class="' + (full ? 'kpis4' : 'kpis') + '"><div class="kpi"><div class="l">Score moyen</div><span class="n">' + (cnt ? Math.round(tot / cnt) + NBSP + '%' : '-') + '</span></div>' +
     '<div class="kpi"><div class="l">Jours suivis</div><span class="n">' + cnt + ' / ' + n + '</span></div>' +
-    '<div class="kpi"><div class="l">Série</div><span class="n">' + streakAt(ui.date) + NBSP + 'j</span></div></div>';
-  h += '<div class="card"><div class="l">Score par jour</div><div style="height:150px"><canvas id="ch-' + tag + '" aria-label="Courbe du score par jour"></canvas></div></div>';
+    '<div class="kpi"><div class="l">Série</div><span class="n">' + streakAt(ui.date) + NBSP + 'j</span></div>' +
+    (full ? '<div class="kpi"><div class="l">Meilleur jour</div><span class="n">' + (bestD ? best + NBSP + '%' : '-') + '</span>' + (bestD ? ' <span class="mut">le ' + bestD + '</span>' : '') + '</div>' : '') + '</div>';
+  var h = full ? '' : kp;
+  if (full) $('#kbar').innerHTML = kp;
+  var chartCard = '<div class="card"><div class="l">Score par jour</div><div style="height:150px"><canvas id="ch-' + tag + '" aria-label="Courbe du score par jour"></canvas></div></div>';
+  if (!full) h += chartCard;
   h += '<div class="card"><div class="row sp"><h2>Matrice du mois</h2><span class="l">1 fait, 0 pas fait, tiret non suivi</span></div><div class="mx"><table><thead><tr><th class="hn"></th>';
   days.forEach(function (d, i) { h += '<th><button class="dh' + (d === ui.date ? ' cur' : '') + '" data-a="pick" data-d="' + d + '" title="' + wdName(d) + '"><span class="n" style="font-weight:600">' + (i + 1) + '</span><br>' + wdName(d).charAt(0).toUpperCase() + '</button></th>'; });
   h += '<th class="l">Moy.</th></tr></thead><tbody>';
@@ -537,10 +562,19 @@ function renderPanel(el, tag) {
   days.forEach(function (d, i) { h += '<td class="n" style="font-size:11px">' + (sc[i] === null ? '-' : sc[i]) + '</td>'; });
   h += '<td class="av n">' + (cnt ? Math.round(tot / cnt) + NBSP + '%' : '-') + '</td></tr></tbody></table></div>' +
     '<div class="note">Hypothèses : le score d\'un jour = habitudes faites / habitudes saisies ; un jour compte s\'il a au moins la moitié des habitudes saisies ; les cases non suivies sont exclues, jamais comptées comme 0. La colonne Moy. suit la même règle.</div></div>';
+  if (full) h += chartCard;
   el.innerHTML = h;
   chartBase();
-  charts.push(new Chart($('#ch-' + tag), { type: 'line',
-    data: { labels: days.map(function (d, i) { return i + 1; }), datasets: [{ data: sc, borderColor: '#6D4AFF', backgroundColor: '#6D4AFF33', pointBackgroundColor: '#5EEAD4', pointRadius: 3, tension: .3, spanGaps: false, fill: true }] },
+  if (full) {
+    var avgs = vis.map(function (hb) { var s2 = 0, n2 = 0; days.forEach(function (d) { var v = getV(d, hb.id); if (typeof v === 'number') { s2 += v; n2++; } }); return { name: hb.name, n: n2, a: n2 ? 100 * s2 / n2 : null }; }).filter(function (x) { return x.n >= 3; }).sort(function (x, y) { return x.a - y.a; });
+    var low = avgs.slice(0, 3), up = avgs.slice(-3).reverse();
+    var li = function (arr) { return arr.length ? arr.map(function (x) { return '<div class="hr" style="grid-template-columns:1fr auto;padding:4px 0"><span>' + mint(x.name) + '</span><span class="n">' + Math.round(x.a) + NBSP + '%</span></div>'; }).join('') : '<div class="mut">Pas assez de jours saisis</div>'; };
+    var mb = '<div class="mini"><div class="card"><div class="l">Habitudes les plus faibles</div>' + li(low) + '</div><div class="card"><div class="l">Habitudes les plus solides</div>' + li(up) + '</div></div>' +
+      '<div class="note" style="margin-bottom:12px">Moyenne par habitude sur les jours saisis, avec au moins ' + N(3) + ' jours. <span class="badge">indice faible</span> : peu de jours, ne conclus rien. <button class="btn" data-a="nav" data-v="bilan" style="min-height:36px;margin-left:8px">Ouvrir le bilan détaillé</button></div>';
+    el.insertAdjacentHTML('beforeend', mb);
+  }
+  charts.push(new Chart($('#ch-' + tag), { type: full ? 'bar' : 'line',
+    data: { labels: days.map(function (d, i) { return i + 1; }), datasets: [{ data: sc, borderColor: '#6D4AFF', backgroundColor: full ? '#6D4AFF' : '#6D4AFF33', borderRadius: 4, pointBackgroundColor: '#5EEAD4', pointRadius: 3, tension: .3, spanGaps: false, fill: true }] },
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: Object.assign({}, tip, { callbacks: { label: function (c) { return c.parsed.y + ' %'; } } }) },
       scales: { y: { min: 0, max: 100, ticks: { color: '#5EEAD4', stepSize: 50 }, grid: { color: '#2A274055' } }, x: { ticks: { color: '#5EEAD4', maxTicksLimit: 10 }, grid: { display: false } } } } }));
 }
@@ -549,7 +583,7 @@ function renderAll() {
   killCharts(); renderTop();
   $$('[data-a=nav]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === ui.view); });
   $$('.view').forEach(function (v) { v.classList.toggle('on', v.id === 'v-' + ui.view); });
-  if (ui.view === 'jour') { renderEntry(); if (window.matchMedia('(min-width:1000px)').matches) renderPanel($('#dpanel'), 'd'); }
+  if (ui.view === 'jour') { renderEntry(); if (window.matchMedia('(min-width:1000px)').matches) renderPanel($('#dpanel'), 'd', true); else $('#kbar').innerHTML = ''; }
   else if (ui.view === 'mois') renderPanel($('#mpanel'), 'm');
   else if (ui.view === 'bilan') renderBilan();
   else renderReglages();
@@ -742,7 +776,7 @@ var Sync = (function () {
   try { sess = JSON.parse(localStorage.getItem(KS)); } catch (e) {}
   if (sess && !sess.r) sess = null;
   function stamp() { return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date()).replace(',', ''); }
-  function setState(s, err) { state = s; lastErr = err || ''; var el = document.getElementById('syncstat'); if (el) { el.innerHTML = statusHtml(); mintify(el); } }
+  function setState(s, err) { state = s; lastErr = err || ''; renderBadge(); var el = document.getElementById('syncstat'); if (el) { el.innerHTML = statusHtml(); mintify(el); } }
   function statusHtml() {
     if (!sess) return 'Non connecté : les données restent seulement sur cet appareil.';
     var last = localStorage.getItem(KL) || '';
