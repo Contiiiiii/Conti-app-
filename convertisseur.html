@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Convertisseur</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#0B0B12;--surface:#15141F;--raised:#1E1B2E;--border:#2A2740;--violet:#6D4AFF;--accent:#5EEAD4;--number:#5EEAD4;--text:#D8D0FF;--muted:#A19DB8;--danger:#FF5C70;--badge-bg:#6D4AFF26;--badge-text:#B9A8FF;--focus:#6D4AFF40}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;min-height:100vh;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.5;color:var(--text);background:linear-gradient(45deg,#0B0B12,#2A1B5C);background-attachment:fixed}
+.bg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.bg i{position:absolute;background:#6D4AFF;filter:blur(2.5vw)}
+.n{color:var(--number);font-variant-numeric:tabular-nums;font-weight:700}
+.l{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:6px}
+.mut{color:var(--muted)}
+.apps{position:relative;z-index:1;display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 0}
+.apps a{min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);text-decoration:none;transition:background .16s,border-color .16s}
+.apps a:hover{background:var(--raised)}
+.apps a.on{border-color:var(--violet);background:var(--raised)}
+.wrap{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:16px 16px 48px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.35);margin-bottom:12px}
+.card.hl{background:var(--raised);border-color:var(--accent)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+h1{margin:0;font-size:18px;font-weight:600}
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;background:var(--badge-bg);color:var(--badge-text)}
+input,select{font-family:inherit;font-size:14px;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:12px;min-height:44px;padding:0 12px;width:100%}
+#amt{font-size:24px;font-weight:700;color:var(--number);font-variant-numeric:tabular-nums;min-height:52px}
+input:focus,select:focus,button:focus-visible{outline:none;border-color:var(--violet);box-shadow:0 0 0 3px var(--focus)}
+.pair{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
+.swap{min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--border);background:var(--raised);color:var(--text);cursor:pointer;padding:0 16px}
+.swap:hover{border-color:var(--violet)}
+.res{font-size:36px;line-height:1.2;margin:4px 0}
+.list{display:grid;grid-template-columns:1fr;gap:8px}
+.it{display:flex;justify-content:space-between;gap:8px;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 12px}
+.err{color:var(--danger)}
+.note{font-size:12px;color:var(--muted);border-left:3px solid var(--border);padding-left:10px;margin:12px 0 0}
+@media (min-width:640px){.pair{grid-template-columns:1fr auto 1fr;align-items:end}.list{grid-template-columns:1fr 1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true">
+  <i style="width:46vw;height:38vw;left:-10vw;top:8vh;opacity:.18;border-radius:60% 40% 55% 45%/50% 60% 40% 50%"></i>
+  <i style="width:38vw;height:30vw;right:-8vw;top:-6vh;opacity:.24;border-radius:45% 55% 40% 60%/55% 45% 60% 40%"></i>
+  <i style="width:34vw;height:42vw;left:30vw;top:40vh;opacity:.12;border-radius:55% 45% 60% 40%/40% 60% 45% 55%"></i>
+  <i style="width:40vw;height:28vw;right:4vw;bottom:-8vh;opacity:.2;border-radius:50% 50% 45% 55%/60% 40% 55% 45%"></i>
+  <i style="width:28vw;height:34vw;left:-6vw;bottom:-10vh;opacity:.15;border-radius:40% 60% 50% 50%/50% 50% 60% 40%"></i>
+</div>
+<nav class="apps" aria-label="Mes apps"><a href="./">Budget</a><a href="tracker.html">Tracker</a><a href="objectifs.html">Objectifs</a><a href="calculateur.html">Calculateur d'intérêts</a><a href="salaire.html">Années de salaire</a><a href="solo-mining.html">Solo mining</a><a href="convertisseur.html" class="on" aria-current="page">Convertisseur</a></nav>
+<div class="wrap">
+  <div class="card row"><h1>Convertisseur</h1><span class="badge" id="stamp">Chargement des taux...</span></div>
+  <div class="card">
+    <label class="l" for="amt">Montant</label>
+    <input id="amt" inputmode="decimal" autocomplete="off" value="100">
+    <div class="pair">
+      <div><label class="l" for="from">De</label><select id="from"></select></div>
+      <button class="swap" id="swap" aria-label="Inverser les deux monnaies">Inverser</button>
+      <div><label class="l" for="to">Vers</label><select id="to"></select></div>
+    </div>
+  </div>
+  <div class="card hl">
+    <span class="l">Résultat</span>
+    <div class="n res" id="res" aria-live="polite">-</div>
+    <div class="mut" id="rate"></div>
+  </div>
+  <div class="card">
+    <span class="l">Ton montant dans les autres monnaies</span>
+    <div class="list" id="list"></div>
+  </div>
+  <div class="note" id="note">Taux indicatifs du marché, mis à jour une fois par jour : ce ne sont pas des taux bancaires. Ta banque ou un bureau de change appliquent leurs propres taux et frais. Source : open.er-api.com.</div>
+</div>
+<script>
+(function () {
+  var NBSP = ' ', KR = 'convertisseur_rates', KP = 'convertisseur_prefs';
+  var CUR = [['EUR', 'Euro'], ['USD', 'Dollar américain'], ['CHF', 'Franc suisse'], ['THB', 'Baht thaïlandais'], ['AED', 'Dirham des Émirats'], ['MAD', 'Dirham marocain'], ['GBP', 'Livre sterling'], ['CAD', 'Dollar canadien'], ['JPY', 'Yen japonais'], ['CNY', 'Yuan chinois'], ['TRY', 'Livre turque']];
+  var MAIN = ['EUR', 'USD', 'CHF', 'THB', 'AED', 'MAD'];
+  function $(s) { return document.querySelector(s); }
+  var data = null, prefs = { from: 'EUR', to: 'USD', amt: '100' };
+  try { var p = JSON.parse(localStorage.getItem(KP)); if (p) prefs = Object.assign(prefs, p); } catch (e) {}
+  try { data = JSON.parse(localStorage.getItem(KR)); } catch (e) {}
+  var opts = CUR.map(function (c) { return '<option value="' + c[0] + '">' + c[1] + ' (' + c[0] + ')</option>'; }).join('');
+  $('#from').innerHTML = opts; $('#to').innerHTML = opts;
+  $('#from').value = prefs.from; $('#to').value = prefs.to; $('#amt').value = prefs.amt;
+  function fmt(v, cur) {
+    var d = cur === 'JPY' ? 0 : 2;
+    return new Intl.NumberFormat('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v) + NBSP + cur;
+  }
+  function num() { var v = parseFloat(String($('#amt').value).replace(/\s/g, '').replace(',', '.')); return isFinite(v) && v >= 0 ? v : null; }
+  function conv(v, a, b) { return v / data.rates[a] * data.rates[b]; }
+  function render() {
+    var from = $('#from').value, to = $('#to').value, v = num();
+    try { localStorage.setItem(KP, JSON.stringify({ from: from, to: to, amt: $('#amt').value })); } catch (e) {}
+    if (!data || !data.rates) { $('#res').textContent = '-'; $('#rate').innerHTML = '<span class="err">Taux indisponibles : connecte-toi à internet une première fois.</span>'; return; }
+    if (v === null) { $('#res').textContent = '-'; $('#rate').innerHTML = '<span class="err">Entre un montant valide.</span>'; $('#list').innerHTML = ''; return; }
+    $('#res').textContent = fmt(conv(v, from, to), to);
+    $('#rate').innerHTML = '<span class="n">1' + NBSP + from + '</span> = <span class="n">' + new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 4 }).format(conv(1, from, to)) + '</span>' + NBSP + to;
+    $('#list').innerHTML = MAIN.filter(function (c) { return c !== from; }).map(function (c) {
+      return '<div class="it"><span>' + CUR.filter(function (x) { return x[0] === c; })[0][1] + '</span><span class="n">' + fmt(conv(v, from, c), c) + '</span></div>';
+    }).join('');
+  }
+  function stampTxt(offline) {
+    if (!data) { $('#stamp').textContent = 'Taux indisponibles'; return; }
+    var d = new Date(data.updated), s = isNaN(d) ? '' : new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
+    $('#stamp').textContent = (offline ? 'Hors ligne, taux du ' : 'Taux du ') + s;
+  }
+  ['amt', 'from', 'to'].forEach(function (id) { $('#' + id).addEventListener('input', render); });
+  $('#swap').addEventListener('click', function () { var f = $('#from').value; $('#from').value = $('#to').value; $('#to').value = f; render(); });
+  render(); stampTxt(true);
+  fetch('https://open.er-api.com/v6/latest/EUR').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+    if (j.result !== 'success' || !j.rates) throw 0;
+    data = { rates: j.rates, updated: j.time_last_update_utc };
+    try { localStorage.setItem(KR, JSON.stringify(data)); } catch (e) {}
+    stampTxt(false); render();
+  }).catch(function () { stampTxt(true); render(); });
+})();
+</script>
+</body>
+</html>
