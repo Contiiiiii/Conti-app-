@@ -338,6 +338,7 @@
       <select id="monthSelect"></select>
       <button class="btn" id="exportBtn">Exporter</button>
       <button class="btn" id="importBtn">Importer</button>
+      <button class="btn" id="syncBtn">Synchro</button>
       <input type="file" id="importFileInput" accept="application/json" style="display:none;">
     </div>
   </div>
@@ -539,6 +540,11 @@
   </div>
 </div>
 
+<!-- ===== MODAL SYNCHRO (Supabase) ===== -->
+<div class="modal-overlay" id="syncModal">
+  <div class="modal" id="syncBox"></div>
+</div>
+
 <!-- ===== MODAL CONFIRMATION ===== -->
 <div class="modal-overlay" id="confirmModal">
   <div class="modal">
@@ -678,8 +684,31 @@ function setStorageWarning(show){
   const el = document.getElementById("storageWarning");
   if(el) el.style.display = show ? "block" : "none";
 }
+const KEY_DIRTY = "budget_dirty";
+const monthSig = {};  // dernière version connue de chaque mois (pour savoir quel mois a changé)
+let lastSig = null;
+function sigOf(s){ return JSON.stringify(Object.keys(s.months||{}).sort().map(k => { const { rev, ...r } = s.months[k] || {}; return [k, r]; })); }
+function seedSigs(){  // appelée au démarrage : état actuel = référence, rien n'est marqué comme modifié
+  Object.keys(state.months).forEach(label => { const { rev, ...rest } = state.months[label]; monthSig[label] = JSON.stringify(rest); });
+  lastSig = sigOf(state);
+}
+function stampMonths(){
+  Object.keys(state.months || {}).forEach(label => {
+    const m = state.months[label]; if(!m || typeof m !== "object") return;
+    const { rev, ...rest } = m, sig = JSON.stringify(rest);
+    if(monthSig[label] === undefined){ monthSig[label] = sig; if(!m.rev) m.rev = new Date().toISOString(); }
+    else if(monthSig[label] !== sig){ monthSig[label] = sig; m.rev = new Date().toISOString(); }
+  });
+}
 function saveState(){
   try{
+    const sg = sigOf(state);
+    if(sg !== lastSig){  // seulement si les données ont vraiment changé
+      lastSig = sg; stampMonths();
+      state.rev = new Date().toISOString();
+      try{ localStorage.setItem(KEY_DIRTY, "1"); }catch(e){}
+      if(typeof Sync !== "undefined") Sync.later();
+    }
     const json = JSON.stringify(state);
     localStorage.setItem(STORAGE_KEY, json);
     localStorage.setItem(BACKUP_KEY, json);
@@ -1757,12 +1786,168 @@ function bindEvents(){
   bindBigLayout();
 }
 
+/* ---------- Synchronisation Supabase (clé publique : sans danger, la table est protégée par RLS) ---------- */
+const Sync = (function(){
+  const URL_ = "https://fgassqywgdhicqlnuaxo.supabase.co", KEYP = "sb_publishable_XGm05ea3ZsH41BakP-X9bQ_pVbnj-7o", APP = "budget";
+  const KS = "budget_session", KN = "budget_nosync", KL = "budget_lastsync", KB = "budget_base";  // KB : dernière version connue sur le serveur
+  let sess = null, busy = false, again = false, timer = null, st = "off", lastErr = "";
+  try{ sess = JSON.parse(localStorage.getItem(KS)); }catch(e){}
+  if(sess && !sess.r) sess = null;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  function stamp(){ return new Intl.DateTimeFormat("fr-FR",{timeZone:"Europe/Paris",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date()).replace(",",""); }
+  function dirty(){ return localStorage.getItem(KEY_DIRTY) === "1"; }
+  function statusText(){
+    if(!sess) return "Non connecté : les données restent seulement sur cet appareil.";
+    if(st === "sync") return "Synchronisation en cours...";
+    if(st === "err") return "Erreur : " + lastErr + ". Tes données sont gardées ici et seront renvoyées automatiquement.";
+    if(dirty()) return "Modifications en attente d'envoi (" + (sess.email||"") + ").";
+    const last = localStorage.getItem(KL);
+    return "Synchronisé" + (last ? " le " + last : "") + " (" + (sess.email||"") + ").";
+  }
+  function paint(){
+    const b = $("syncBtn"); if(b) b.textContent = !sess ? "Connexion" : st === "err" ? "Synchro : erreur" : (st === "sync" || dirty()) ? "Synchro..." : "Synchronisé";
+    const s = $("syncStat"); if(s) s.textContent = statusText();
+  }
+  function setState(s, err){ st = s; lastErr = err || ""; paint(); }
+  function fail(msg, code){ const e = new Error(msg); e.st = code; return e; }
+  function saveSess(){ try{ localStorage.setItem(KS, JSON.stringify(sess)); }catch(e){} }
+  async function authCall(grant, body){
+    const r = await fetch(URL_ + "/auth/v1/token?grant_type=" + grant, { method:"POST", headers:{ "apikey":KEYP, "Content-Type":"application/json" }, body: JSON.stringify(body) });
+    let j = {}; try{ j = await r.json(); }catch(e){}
+    if(!r.ok) throw fail(j.error_description || j.msg || j.message || "connexion refusée", r.status);
+    sess = { a:j.access_token, r:j.refresh_token, exp: Date.now() + (j.expires_in||3600)*1000 - 60000, email:(j.user && j.user.email) || (sess && sess.email) || "" };
+    saveSess();
+  }
+  async function token(){
+    if(!sess) throw fail("non connecté", 0);
+    if(Date.now() > sess.exp){
+      try{ await authCall("refresh_token", { refresh_token: sess.r }); }
+      catch(e){ if([400,401,403].includes(e.st)) logout(true); throw e; }
+    }
+    return sess.a;
+  }
+  async function rest(method, qs, body){
+    const t = await token();
+    const hd = { "apikey":KEYP, "Authorization":"Bearer " + t, "Content-Type":"application/json" };
+    if(method === "POST") hd["Prefer"] = "resolution=merge-duplicates,return=minimal";
+    const r = await fetch(URL_ + "/rest/v1/user_data" + qs, { method, headers:hd, body: body ? JSON.stringify(body) : undefined });
+    if(!r.ok){ let j = {}; try{ j = await r.json(); }catch(e){} throw fail(j.message || ("erreur " + r.status), r.status); }
+    return method === "GET" ? r.json() : null;
+  }
+  function hasData(s){ return !!(s && s.months && Object.keys(s.months).length); }
+  function backupLocal(){ try{ localStorage.setItem("budget_tracker_backup_pre_sync", JSON.stringify(state)); }catch(e){} }
+  function apply(newState){
+    state = newState; ensureMonth(currentMonth);
+    Object.keys(monthSig).forEach(k => delete monthSig[k]); seedSigs();
+    try{ const json = JSON.stringify(state); localStorage.setItem(STORAGE_KEY, json); localStorage.setItem(BACKUP_KEY, json); }catch(e){}
+    populateMonthSelect(); renderAll();
+  }
+  async function push(){
+    if(!state.rev){ state.rev = new Date().toISOString(); try{ const j = JSON.stringify(state); localStorage.setItem(STORAGE_KEY, j); localStorage.setItem(BACKUP_KEY, j); }catch(e){} }
+    Object.keys(state.months).forEach(k => { if(!state.months[k].rev) state.months[k].rev = state.rev; });
+    const snap = state.rev;
+    await rest("POST", "?on_conflict=user_id,app", { app: APP, data: state });
+    try{ localStorage.setItem(KB, snap); }catch(e){}
+    if(state.rev === snap){ try{ localStorage.removeItem(KEY_DIRTY); }catch(e){} }
+  }
+  function isEmptyMonth(m){ return !(Number(m.revenue) || Number(m.loyer) || (m.expenses||[]).length || Object.values(m.budgetItems||{}).some(a => (a||[]).length)); }
+  function union(newer, older){  // listes (dépenses, postes) : on garde tout, la version la plus récente gagne pour un même id
+    const ids = new Set((newer||[]).map(x => x && x.id)), extra = (older||[]).filter(x => x && !ids.has(x.id));
+    return (newer||[]).concat(extra);
+  }
+  function mergeMonth(a, b){  // a = serveur, b = cet appareil : réglages du mois le plus récent, listes fusionnées sans rien perdre
+    const [n, o] = (b.rev||"") >= (a.rev||"") ? [b, a] : [a, b];
+    const m = JSON.parse(JSON.stringify(n));
+    m.expenses = union(n.expenses, o.expenses);
+    const keys = new Set(Object.keys(n.budgetItems||{}).concat(Object.keys(o.budgetItems||{})));
+    m.budgetItems = m.budgetItems || {};
+    keys.forEach(c => { m.budgetItems[c] = union((n.budgetItems||{})[c], (o.budgetItems||{})[c]); });
+    return m;
+  }
+  function merge(remote, local){  // par mois : le plus récemment modifié gagne
+    const out = { months:{} }, keys = new Set(Object.keys(remote.months||{}).concat(Object.keys(local.months||{})));
+    keys.forEach(k => {
+      const a = (remote.months||{})[k], b = (local.months||{})[k];
+      out.months[k] = !a ? b : !b ? a : isEmptyMonth(b) ? a : isEmptyMonth(a) ? b : mergeMonth(a, b);
+    });
+    Object.keys(local).forEach(k => { if(k !== "months" && k !== "rev") out[k] = local[k]; });
+    return out;
+  }
+  async function run(){
+    if(!sess) return;
+    if(busy){ again = true; return; }
+    busy = true; setState("sync");
+    try{
+      const rows = await rest("GET", "?app=eq." + APP + "&select=data"), remote = rows[0] && rows[0].data;
+      const isDirty = dirty() || (!state.rev && hasData(state));
+      if(!remote || !remote.months){
+        if(hasData(state) || isDirty) await push();
+      }else if(remote.rev && (remote.rev === localStorage.getItem(KB) || remote.rev === state.rev)){
+        try{ localStorage.setItem(KB, remote.rev); }catch(e){}
+        if(isDirty) await push();
+      }else if(!isDirty){
+        backupLocal(); apply(remote); try{ localStorage.setItem(KB, remote.rev || ""); }catch(e){}
+      }else{
+        backupLocal(); const merged = merge(remote, state); merged.rev = new Date().toISOString();
+        apply(merged); await push(); showToast("Données fusionnées avec celles du serveur", "#22c55e");
+      }
+      try{ localStorage.setItem(KL, stamp()); }catch(e){}
+      setState("ok");
+    }catch(e){ setState("err", e && e.st ? e.message : "réseau indisponible"); }
+    busy = false;
+    if(again){ again = false; later(); }
+  }
+  function later(){ if(!sess) return; clearTimeout(timer); timer = setTimeout(run, 1200); }
+  function logout(silent){
+    sess = null; try{ localStorage.removeItem(KS); }catch(e){}
+    setState("off"); if(!silent){ showToast("Déconnecté. Les données restent sur cet appareil.", "#22c55e"); closeBox(); }
+  }
+  function closeBox(){ $("syncModal").classList.remove("show"); }
+  function openBox(msg){
+    const box = $("syncBox");
+    if(sess){
+      box.innerHTML = '<h3>Synchronisation</h3><p id="syncStat"></p><div class="modal-actions"><button class="btn btn-ghost" id="syncClose">Fermer</button><button class="btn" id="syncOut">Se déconnecter</button><button class="btn btn-accent" id="syncNow">Synchroniser</button></div>';
+      $("syncClose").onclick = closeBox; $("syncOut").onclick = () => logout(); $("syncNow").onclick = run;
+    }else{
+      box.innerHTML = '<h3>Connexion</h3><p>Ton compte privé : le budget est enregistré en ligne et ne disparaît plus si tu vides le navigateur.</p>' +
+        '<form id="syncForm"><div class="field"><label for="se">E-mail</label><input type="email" id="se" name="username" autocomplete="username" required></div>' +
+        '<div class="field"><label for="sp">Mot de passe</label><input type="password" id="sp" name="password" autocomplete="current-password" required></div>' +
+        '<p id="syncErr" role="alert" style="color:#f87171;min-height:18px;margin-bottom:12px">' + esc(msg||"") + '</p>' +
+        '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="syncSkip">Plus tard</button><button type="submit" class="btn btn-accent" id="syncGo">Se connecter</button></div></form>';
+      $("syncSkip").onclick = () => { try{ localStorage.setItem(KN, "1"); }catch(e){} closeBox(); };
+      $("syncForm").onsubmit = async ev => {
+        ev.preventDefault(); const b = $("syncGo"); b.disabled = true; b.textContent = "Connexion...";
+        try{
+          await authCall("password", { email: $("se").value.trim(), password: $("sp").value });
+          try{ localStorage.removeItem(KN); }catch(e){}
+          closeBox(); await run();
+          if(st === "ok") showToast("Connecté et synchronisé", "#22c55e");
+        }catch(e){
+          b.disabled = false; b.textContent = "Se connecter";
+          $("syncErr").textContent = e.st === 400 ? "E-mail ou mot de passe incorrect." : ("Connexion impossible : " + (e.message || "réseau"));
+        }
+      };
+    }
+    $("syncModal").classList.add("show"); paint();
+  }
+  function init(){
+    $("syncBtn").addEventListener("click", () => openBox());
+    window.addEventListener("online", later);
+    document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") run(); });
+    paint();
+    if(sess) run(); else if(localStorage.getItem(KN) !== "1") openBox();
+  }
+  return { init, later };
+})();
+
 /* ---------- Initialisation générale ---------- */
 function init(){
   Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif';
   state = loadState();
   currentMonth = currentMonthLabel();
   ensureMonth(currentMonth);
+  seedSigs();
 
   populateCategorySelects();
   populateMonthSelect();
@@ -1774,6 +1959,7 @@ function init(){
   document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") saveState(); });
   if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   saveState();
+  Sync.init();
 
   // rend l'app installable (Chrome : menu > Caster, enregistrer et partager > Installer Budget)
   if("serviceWorker" in navigator && location.protocol.startsWith("http")){
