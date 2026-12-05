@@ -27,7 +27,7 @@ button,select,input,textarea{font-family:inherit;font-size:14px;color:var(--text
 .btn.pri{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:600}
 .btn.dng{background:#FF5C7026;color:var(--danger);border-color:transparent}
 .btn.sm{min-height:44px;padding:0 12px}
-input[type=text],select{background:var(--bg);border:1px solid var(--border);border-radius:12px;min-height:44px;padding:0 12px;width:100%}
+input[type=text],input[type=email],input[type=password],select{background:var(--bg);border:1px solid var(--border);border-radius:12px;min-height:44px;padding:0 12px;width:100%}
 input:focus,select:focus,button:focus-visible{outline:none;border-color:var(--violet);box-shadow:0 0 0 3px var(--focus)}
 .top{margin-bottom:12px}
 .years{display:flex;gap:4px;flex-wrap:wrap}
@@ -76,10 +76,11 @@ input:focus,select:focus,button:focus-visible{outline:none;border-color:var(--vi
 .apps a{min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);text-decoration:none;transition:background .16s,border-color .16s}
 .apps a:hover{background:var(--raised)}
 .apps a.on{border-color:var(--violet);background:var(--raised)}
-.syncb{border:0;cursor:pointer;min-height:44px;padding:0 14px}
+.syncb{border:0;cursor:pointer;min-height:44px;padding:0 14px;border-radius:999px;background:var(--badge-bg);color:var(--badge-text);font-size:12px}
 dialog{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:16px;width:min(92vw,400px);box-shadow:0 8px 24px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(11,11,18,.8)}
 #auth form{display:grid;gap:12px;margin-top:12px}
+#auth label{display:block;margin-bottom:4px}
 .err{color:var(--danger);font-size:13px;min-height:18px}
 </style>
 </head>
@@ -370,6 +371,24 @@ dialog::backdrop{background:rgba(11,11,18,.8)}
     r.onload = function () { try { var d = clean(JSON.parse(r.result)); if (!d) throw 0; S = d; save(); if (S.years.indexOf(year) < 0) year = S.years[0]; render(); toast('Sauvegarde importée'); } catch (x) { toast('Fichier invalide'); } };
     r.readAsText(f); this.value = '';
   });
+  /* Mise à jour unique : met tes objectifs 2027 (ceux de ta capture) à la place de la liste d'exemple */
+  (function patch2027() {
+    var P = 'objectifs_patch_2027_v1';
+    try { if (localStorage.getItem(P)) return; } catch (e) { return; }
+    try { localStorage.setItem(P, '1'); } catch (e) {}
+    if (S.goals.some(function (g) { return g.y === 2027 && /^g/.test(g.id); })) return;
+    var t = now(), n = 0;
+    S.goals.filter(function (g) { return g.y === 2027; }).forEach(function (g) { S.del[g.id] = t; });
+    S.goals = S.goals.filter(function (g) { return g.y !== 2027; });
+    var L = { 1: ['Finir formation IA', 'Travailler sur app', 'Commencer formation cpt', 'Etre pris long therme cgn', 'Avoir stratégie gomining', 'Avoir plus aucune dettes', 'Etre à x Elo'],
+      2: ['Etre à x Elo', 'Commencer à travailler sur éloquence'], 3: ['Etre à x Elo'],
+      4: ['Avoir 1400 de Elo', 'Etre inscrit à un sport de combat', 'Avoir lancer projet app', 'Avoir setup parfais'] };
+    [1, 2, 3, 4].forEach(function (q) {
+      L[q].forEach(function (x) { S.goals.push({ id: 'p27-' + (++n), y: 2027, q: q, t: x, done: false, u: t }); });
+      S.themes['2027-' + q] = 'Farming'; S.tu['2027-' + q] = t;
+    });
+    save();
+  })();
   render();
   Sync.init();
 })();
