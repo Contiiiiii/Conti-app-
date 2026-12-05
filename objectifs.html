@@ -117,10 +117,12 @@ dialog::backdrop{background:rgba(11,11,18,.8)}
     a(2026, 2, ['Permis et voiture', 'Travail en frontière', 'Logement frontière', 'Plan GoMining DCA']);
     a(2026, 3, ['Préparation projet GTA', 'Travail en Suisse', 'Routine faite', 'Formation CPT', 'Formation IA Claude']);
     a(2026, 4, ['Lancement projet GTA', 'Lancement projet boîte IA']);
-    a(2027, 1, ['Farming', '10K sur le TEC']);
-    a(2027, 2, ['Farming']); a(2027, 3, ['Farming']); a(2027, 4, ['Farming']);
+    a(2027, 1, ['Finir formation IA', 'Travailler sur app', 'Commencer formation cpt', 'Etre pris long therme cgn', 'Avoir stratégie gomining', 'Avoir plus aucune dettes', 'Etre à x Elo']);
+    a(2027, 2, ['Etre à x Elo', 'Commencer à travailler sur éloquence']);
+    a(2027, 3, ['Etre à x Elo']);
+    a(2027, 4, ['Avoir 1400 de Elo', 'Etre inscrit à un sport de combat', 'Avoir lancer projet app', 'Avoir setup parfais']);
     a(2028, 1, ['Farming', 'Achat Mercedes']);
-    return { app: 'objectifs', version: 1, goals: g, themes: {}, tu: {}, del: {}, years: [2026, 2027, 2028], rev: '' };
+    return { app: 'objectifs', version: 1, goals: g, themes: { '2027-1': 'Farming', '2027-2': 'Farming', '2027-3': 'Farming', '2027-4': 'Farming' }, tu: {}, del: {}, years: [2026, 2027, 2028], rev: '' };
   }
   var S;
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
