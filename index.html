@@ -146,9 +146,13 @@
   }
   .fixed-toggle:hover{opacity:1;}
   .fixed-toggle.active{background:rgba(245,158,11,0.40); border-color:var(--accent); opacity:1;}
-  .pie-wrap{position:relative; height:270px;}
+  .pie-wrap{position:relative; height:210px;}
   .panel-fill{display:flex; flex-direction:column;}
-  .panel-fill > .pie-wrap, .panel-fill > .chart-wrap{flex:1; height:auto; min-height:270px; position:relative;}
+  .panel-fill > .pie-wrap, .panel-fill > .chart-wrap{flex:1; height:auto; min-height:210px; position:relative;}
+  .pie-legend{display:flex; flex-direction:column; gap:8px; margin-top:16px; font-size:13px;}
+  .pie-legend .r{display:flex; align-items:center; gap:10px;}
+  .pie-legend .dot{width:10px; height:10px; border-radius:50%; flex-shrink:0;}
+  .pie-legend .m{margin-left:auto; font-variant-numeric:tabular-nums;}
   .pie-empty{display:none; text-align:center; padding:60px 20px; color:var(--muted); font-size:14px;}
   .panel{position:relative; background:var(--panel); backdrop-filter:var(--glass-blur); -webkit-backdrop-filter:var(--glass-blur); border:1px solid var(--border); border-radius:16px; padding:20px; box-shadow:0 8px 32px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.14);}
 
@@ -322,9 +326,81 @@
   .line-pct{flex:0 0 58px; min-width:0; max-width:64px; background:var(--input-bg); border:1px solid var(--border); color:var(--text); padding:6px 8px; border-radius:7px; font-size:12px; text-align:right;}
   .line-pct:focus{outline:none; border-color:var(--accent);}
   .invest-hint{font-size:12px; color:var(--muted); margin-bottom:8px;}
+
+  /* ===== NOUVEAU DESIGN : même charte que les autres pages de Mes apps ===== */
+  :root{
+    --bg:#0B0B12;
+    --panel:linear-gradient(135deg,rgba(21,20,31,.62) 0%,rgba(70,48,135,.42) 100%);
+    --panel-2:rgba(11,11,18,.30);
+    --border:rgba(160,140,230,.32);
+    --text:#5EEAD4; --muted:#86CFC2; --accent:#5EEAD4;
+    --good:#3DD68C; --warn:#F5A524; --bad:#FF5C70;
+    --good-bg:rgba(61,214,140,.15); --warn-bg:rgba(245,165,36,.15); --bad-bg:rgba(255,92,112,.15);
+    --glass-blur:blur(18px) saturate(120%);
+    --input-bg:rgba(11,11,18,.22);
+    --violet:#6D4AFF; --violet-line:rgba(109,74,255,.5); --focus-ring:#6D4AFF66;
+  }
+  body{background:linear-gradient(45deg,#0B0B12 0%,#1A1240 55%,#2A1B5C 100%); background-attachment:fixed; font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; padding:16px;}
+  @media(min-width:900px){body{padding:32px;}}
+  .bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:linear-gradient(45deg,#0B0B12 0%,#1A1240 55%,#2A1B5C 100%)}
+  .bg i{position:absolute;display:block;background:#6D4AFF;filter:blur(2.5vw)}
+  .bg i:nth-child(1){width:55vw;height:38vw;left:-12vw;top:48vh;opacity:.18;border-radius:62% 38% 55% 45% / 48% 60% 40% 52%}
+  .bg i:nth-child(2){width:42vw;height:50vw;left:22vw;top:-18vh;opacity:.14;border-radius:45% 55% 38% 62% / 58% 42% 58% 42%}
+  .bg i:nth-child(3){width:48vw;height:34vw;right:-10vw;top:6vh;opacity:.24;border-radius:55% 45% 60% 40% / 40% 58% 42% 60%}
+  .bg i:nth-child(4){width:36vw;height:44vw;right:8vw;bottom:-14vh;opacity:.16;border-radius:40% 60% 50% 50% / 55% 45% 55% 45%}
+  .bg i:nth-child(5){width:30vw;height:26vw;left:30vw;bottom:4vh;opacity:.12;border-radius:58% 42% 46% 54% / 44% 56% 44% 56%}
+  .shell, main{position:relative; z-index:1;}
+  .shell{max-width:1200px; margin:0 auto;}
+  main{max-width:1200px; padding:24px 0 0;}
+  header{position:static; max-width:1200px; margin:0 auto; background:var(--panel); border:1px solid var(--border); border-radius:16px; box-shadow:0 8px 24px rgba(0,0,0,.35); backdrop-filter:var(--glass-blur); -webkit-backdrop-filter:var(--glass-blur);}
+  .header-inner{max-width:none; padding:24px;}
+  .brand h1{font-size:28px; letter-spacing:0;}
+  .brand .sub{font-size:14px; text-transform:none; letter-spacing:0; font-weight:400;}
+  .app-tabs{max-width:none; margin:0 0 24px; padding:12px 16px; background:var(--panel); border:1px solid var(--border); border-radius:16px; box-shadow:0 8px 24px rgba(0,0,0,.35); backdrop-filter:var(--glass-blur); -webkit-backdrop-filter:var(--glass-blur);}
+  .app-tabs a{color:var(--muted); background:transparent; border-color:#2A2740; transition:border-color .2s,color .2s;}
+  .app-tabs a:hover{background:transparent; border-color:var(--violet-line);}
+  .app-tabs a{padding:9px 18px; font-weight:600;}
+  .app-tabs a.on{color:var(--accent); border-color:var(--accent); background:transparent;}
+  .section-title{font-size:11px; letter-spacing:.08em; color:var(--muted);}
+  .panel, .stat-card{box-shadow:0 8px 24px rgba(0,0,0,.35); padding:24px;}
+  .stat-card .label, .field label, thead th{letter-spacing:.08em;}
+  .stat-card .value, .stat-input{font-variant-numeric:tabular-nums; color:var(--text);}
+  .stat-card.highlight{background:linear-gradient(135deg,rgba(30,27,46,.6) 0%,rgba(85,58,160,.45) 100%);}
+  .btn{border-color:var(--violet-line); background:transparent; border-radius:12px; min-height:44px; padding:0 16px;}
+  .btn:hover{background:rgba(109,74,255,.2); border-color:var(--violet-line);}
+  .btn-accent{background:var(--accent); color:#0B0B12; border-color:var(--accent);}
+  .btn-accent:hover{background:#7DF0DE;}
+  .month-select select{border-color:var(--violet-line); border-radius:999px; min-height:44px;}
+  .line-name, .line-amount, .line-pct, .loyer-input-row input, .field select, .field input, .history-controls select{border-color:var(--violet-line); border-radius:10px;}
+  .line-name:focus, .line-amount:focus, .line-pct:focus, .loyer-input-row input:focus, .field select:focus, .field input:focus, .stat-input:focus{border-color:var(--violet); box-shadow:0 0 0 3px var(--focus-ring); outline:none;}
+  .stat-input:focus{box-shadow:none; border-bottom-color:var(--accent);}
+  .fixed-toggle.active{background:rgba(109,74,255,.35); border-color:var(--accent); color:var(--accent);}
+  .seg-btn.active{background:rgba(109,74,255,.35); color:var(--accent);}
+  .seg-btn{color:var(--muted);}
+  .badge.good{color:var(--good);} .badge.warn{color:var(--warn);} .badge.bad{color:var(--bad);}
+  .history-scroll thead th{background:rgba(40,28,85,.9);}
+  td.num, tbody td{color:var(--text);}
+  .add-line-btn{border-color:rgba(160,140,230,.35);}
+  .add-line-btn:hover{border-color:var(--accent);}
+  .icon-btn{border-color:var(--border); color:var(--muted); background:transparent;}
+  .modal{background:rgba(21,20,31,.92);}
+  .stat-input::placeholder{color:rgba(134,207,194,.5);}
+  .month-select select option{background:#15141F; color:#5EEAD4;}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
+<div class="bg" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+<div class="shell"><nav class="app-tabs" aria-label="Mes apps">
+    <a href="./" class="on" aria-current="page">Budget</a>
+    <a href="tracker.html">Tracker</a>
+    <a href="objectifs.html">Objectifs</a>
+    <a href="calculateur.html">Calculateur d'intérêts</a>
+    <a href="salaire.html">Années de salaire</a>
+    <a href="salaire-epargne.html">Salaire et épargne</a>
+    <a href="solo-mining.html">Solo mining</a>
+    <a href="convertisseur.html">Convertisseur</a>
+  </nav>
 
 <header>
   <div class="header-inner">
@@ -342,17 +418,8 @@
       <input type="file" id="importFileInput" accept="application/json" style="display:none;">
     </div>
   </div>
-  <nav class="app-tabs" aria-label="Mes apps">
-    <a href="./" class="on" aria-current="page">Budget</a>
-    <a href="tracker.html">Tracker</a>
-    <a href="objectifs.html">Objectifs</a>
-    <a href="calculateur.html">Calculateur d'intérêts</a>
-    <a href="salaire.html">Années de salaire</a>
-    <a href="salaire-epargne.html">Salaire et épargne</a>
-    <a href="solo-mining.html">Solo mining</a>
-    <a href="convertisseur.html">Convertisseur</a>
-  </nav>
 </header>
+</div>
 
 <main>
 
@@ -451,6 +518,7 @@
         </div>
         <div class="panel panel-fill">
           <div class="pie-wrap"><canvas id="pieChart"></canvas></div>
+          <div class="pie-legend" id="pieLegend"></div>
           <div class="pie-empty" id="pieEmpty">Rien à afficher pour ce mois.</div>
         </div>
       </section>
@@ -952,6 +1020,10 @@ function makeFreeLayout(cfg){
     try{
       const raw = localStorage.getItem(cfg.storageKey);
       if(raw){ const l = JSON.parse(raw); if(l && typeof l === "object") return { locked: l.locked === true, pos: l.pos || {} }; }
+      if(cfg.legacyKey){   /* ancienne disposition : on garde seulement le verrouillage, les positions repartent du nouveau défaut */
+        const old = localStorage.getItem(cfg.legacyKey);
+        if(old){ const l = JSON.parse(old); if(l && typeof l === "object") return { locked: l.locked === true, pos: {} }; }
+      }
     }catch(e){}
     return { locked: false, pos: {} };
   }
@@ -1099,12 +1171,12 @@ function bindLayoutEvents(){ budgetLayout.bind(); }
 /* gros blocs de la page */
 const BIG_DEFAULT = {
   bilan: { x: 0, y: 0, w: 1 },
-  ajout: { x: 0, y: 1, w: 0.49 }, budget: { x: 0, y: 2, w: 0.49 }, repartition: { x: 0, y: 3, w: 0.49 },
+  ajout: { x: 0, y: 1, w: 0.49 }, budget: { x: 0, y: 2, w: 0.49 }, repartition: { x: 0.51, y: 3, w: 0.49 },
   recap: { x: 0.51, y: 1, w: 0.49 }, prevureel: { x: 0.51, y: 2, w: 0.49 },
   historique: { x: 0, y: 100, w: 1 }
 };
 const bigLayout = makeFreeLayout({
-  gridId: "bigBlocks", keyAttr: "big", storageKey: "budget_layout_big_v1", stackedAt: 900, minW: 0.25,
+  gridId: "bigBlocks", keyAttr: "big", storageKey: "budget_layout_big_v2", legacyKey: "budget_layout_big_v1", stackedAt: 900, minW: 0.25,
   lockBtnId: "bigLockBtn", resetBtnId: "bigResetBtn", labels: ["Verrouiller les blocs", "Modifier les blocs"],
   defaultPos: key => BIG_DEFAULT[key] || { x: 0, y: 200, w: 1 },
   ignore: t => !!t.closest("#budgetCategoriesContainer"),
@@ -1484,17 +1556,17 @@ function renderChart(){
     data: {
       labels,
       datasets: [
-        { label: 'Prévu', data: prevuData, backgroundColor: '#f59e0b55', borderColor: '#f59e0b', borderWidth: 1, borderRadius: 6 },
-        { label: 'Réel', data: reelData, backgroundColor: '#38bdf855', borderColor: '#38bdf8', borderWidth: 1, borderRadius: 6 }
+        { label: 'Prévu', data: prevuData, backgroundColor: '#6D4AFF66', borderColor: '#6D4AFF', borderWidth: 1, borderRadius: 6 },
+        { label: 'Réel', data: reelData, backgroundColor: '#5EEAD455', borderColor: '#5EEAD4', borderWidth: 1, borderRadius: 6 }
       ]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { labels: { color: '#ffffff', font: { size: 11 } } } },
+      plugins: { legend: { labels: { color: '#86CFC2', font: { size: 11 } } } },
       scales: {
-        x: { ticks: { color: '#ffffff', font: { size: 10 } }, grid: { color: '#262626' } },
-        y: { ticks: { color: '#ffffff', font: { size: 10 } }, grid: { color: '#262626' }, beginAtZero: true }
+        x: { ticks: { color: '#86CFC2', font: { size: 10 } }, grid: { color: 'rgba(42,39,64,.6)' } },
+        y: { ticks: { color: '#86CFC2', font: { size: 10 } }, grid: { color: 'rgba(42,39,64,.6)' }, beginAtZero: true }
       }
     }
   });
@@ -1516,36 +1588,50 @@ function renderPie(){
 
   if(sum <= 0){
     canvas.style.display = "none";
+    document.getElementById("pieLegend").innerHTML = "";
     empty.style.display = "block";
     return;
   }
   canvas.style.display = "block";
   empty.style.display = "none";
 
+  /* Anneau fin, parts arrondies et espacées, plus grosse part au centre */
+  const top = items.reduce((m, i) => i.value > m.value ? i : m, items[0]);
+  const centre = {
+    id: "centreAnneau",
+    afterDraw(ch){
+      const { ctx, chartArea: a } = ch;
+      const x = (a.left + a.right) / 2, y = (a.top + a.bottom) / 2;
+      ctx.save(); ctx.textAlign = "center";
+      ctx.fillStyle = "#5EEAD4"; ctx.font = "700 24px Inter, system-ui, sans-serif";
+      ctx.fillText(Math.round(top.value / sum * 100) + " %", x, y + 4);
+      ctx.fillStyle = "#86CFC2"; ctx.font = "500 12px Inter, system-ui, sans-serif";
+      ctx.fillText(top.key, x, y + 22);
+      ctx.restore();
+    }
+  };
   pieInstance = new Chart(canvas.getContext("2d"), {
-    type: "pie",
+    type: "doughnut",
     data: {
-      labels: items.map(i => i.key + "  " + Math.round(i.value / sum * 100) + " %"),
+      labels: items.map(i => i.key),
       datasets: [{
         data: items.map(i => i.value),
         backgroundColor: items.map(i => i.color),
-        borderColor: "#0a0a16",
-        borderWidth: 2,
-        hoverOffset: 8
+        borderWidth: 0, spacing: 4, borderRadius: 8, hoverOffset: 6
       }]
     },
     options: {
-      responsive: true,
-      maintainAspectRatio: false,
+      responsive: true, maintainAspectRatio: false, cutout: "78%",
       plugins: {
-        legend: {
-          position: "right",
-          labels: { color: "#ffffff", usePointStyle: true, pointStyle: "circle", padding: 14, font: { size: 12 } }
-        },
-        tooltip: { callbacks: { label: ctx => " " + fmt(ctx.parsed) } }
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => " " + ctx.label + " : " + fmt(ctx.parsed) } }
       }
-    }
+    },
+    plugins: [centre]
   });
+  document.getElementById("pieLegend").innerHTML = items.map(i =>
+    '<div class="r"><span class="dot" style="background:' + i.color + '"></span>' + i.key +
+    '<span class="m">' + fmt(i.value) + ' · ' + Math.round(i.value / sum * 100) + ' %</span></div>').join("");
 }
 
 /* ---------- Historique des transactions ---------- */
@@ -1662,7 +1748,7 @@ let toastTimeout = null;
 function showToast(msg){
   const t = document.getElementById("toast");
   t.textContent = msg;
-  t.style.color = "#ffffff";
+  t.style.color = "#5EEAD4";
   t.classList.add("show");
   clearTimeout(toastTimeout);
   toastTimeout = setTimeout(() => t.classList.remove("show"), 2200);
