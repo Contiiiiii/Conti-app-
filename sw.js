@@ -1,12 +1,13 @@
 /* Service worker du tracker Budget.
    Réseau d'abord (pour recevoir les mises à jour), copie en cache en secours (hors connexion).
    Il ne touche pas aux données : elles restent dans le localStorage du navigateur. */
-const CACHE = "budget-app-v20";
+const CACHE = "budget-app-v21";
 const CORE = [
   "./",
   "index.html",
   "calculateur.html",
   "salaire.html",
+  "salaire-epargne.html",
   "solo-mining.html",
   "tracker.html",
   "objectifs.html",

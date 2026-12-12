@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Mes apps">
+<title>Salaire et épargne · Mes apps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===== Tokens charte Outils Conti ===== */
+:root{
+  --bg:#0B0B12; --surface:rgba(21,20,31,.92); --surface-raised:#1E1B2E; --border:#2A2740;
+  --violet:#6D4AFF; --violet-deep:#2A1B5C; --violet-line:rgba(109,74,255,.5);
+  --accent:#5EEAD4; --number:#5EEAD4;
+  --text:#5EEAD4;            /* tout le texte en menthe */
+  --text-muted:#86CFC2;      /* menthe adoucie pour les libellés */
+  --success:#3DD68C; --warning:#F5A524; --danger:#FF5C70;
+  --focus-ring:#6D4AFF66;
+}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bg)}
+body{color:var(--text);font:400 14px/1.5 Inter,system-ui,sans-serif;min-height:100vh;padding:16px;position:relative;overflow-x:hidden}
+@media(min-width:900px){body{padding:32px}}
+
+/* ===== Fond commun "Voiles flous" : fixe, sans animation ===== */
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+  background:linear-gradient(45deg,#0B0B12 0%,#1A1240 55%,#2A1B5C 100%)}
+.bg i{position:absolute;display:block;background:var(--violet);filter:blur(2.5vw)}
+.bg i:nth-child(1){width:55vw;height:38vw;left:-12vw;top:48vh;opacity:.18;border-radius:62% 38% 55% 45% / 48% 60% 40% 52%}
+.bg i:nth-child(2){width:42vw;height:50vw;left:22vw;top:-18vh;opacity:.14;border-radius:45% 55% 38% 62% / 58% 42% 58% 42%}
+.bg i:nth-child(3){width:48vw;height:34vw;right:-10vw;top:6vh;opacity:.24;border-radius:55% 45% 60% 40% / 40% 58% 42% 60%}
+.bg i:nth-child(4){width:36vw;height:44vw;right:8vw;bottom:-14vh;opacity:.16;border-radius:40% 60% 50% 50% / 55% 45% 55% 45%}
+.bg i:nth-child(5){width:30vw;height:26vw;left:30vw;bottom:4vh;opacity:.12;border-radius:58% 42% 46% 54% / 44% 56% 44% 56%}
+
+.wrap{position:relative;z-index:1;max-width:1200px;margin:0 auto}
+h1{font-weight:700;font-size:28px;line-height:1.15}
+.sub{color:var(--text-muted);margin-top:4px}
+.grid{display:grid;gap:24px;margin-top:24px}
+@media(min-width:900px){.grid{grid-template-columns:400px 1fr;align-items:start}}
+
+/* Cartes : tout texte est posé sur une carte, jamais sur le fond (effet verre) */
+.card{background:linear-gradient(135deg,rgba(21,20,31,.62) 0%,rgba(70,48,135,.42) 100%);
+  -webkit-backdrop-filter:blur(18px) saturate(120%);backdrop-filter:blur(18px) saturate(120%);
+  border:1px solid rgba(160,140,230,.32);border-radius:16px;padding:24px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.card.feat{background:linear-gradient(135deg,rgba(30,27,46,.6) 0%,rgba(85,58,160,.45) 100%);border-color:var(--accent)}
+.section-title{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);margin-bottom:16px}
+.section-title::before{content:"";width:3px;height:14px;border-radius:2px;background:var(--accent)}
+.sec{margin:32px 0 12px}
+.sec:first-child{margin-top:0}
+label{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);margin:16px 0 8px}
+.section-title + label,.field:first-of-type label{margin-top:0}
+input[type=text]{width:100%;height:44px;background:rgba(11,11,18,.22);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--number);border:1px solid var(--violet-line);border-radius:12px;padding:0 12px;font:500 16px Inter,sans-serif;font-variant-numeric:tabular-nums;transition:border-color .2s,box-shadow .2s}
+input[type=text]:focus{outline:none;border-color:var(--violet);box-shadow:0 0 0 3px var(--focus-ring)}
+input[type=range]{width:100%;accent-color:#6D4AFF;height:28px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.head label{margin-bottom:6px}
+.hint{font-size:12px;color:var(--text-muted);margin-top:6px}
+.n{color:var(--number);font-variant-numeric:tabular-nums}
+.micro{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted)}
+.big{font-weight:700;font-size:28px;white-space:nowrap;line-height:1.15;font-variant-numeric:tabular-nums;color:var(--number);margin:8px 0 4px;word-break:break-word}
+.muted{color:var(--text-muted)} .small{font-size:12px}
+.cards3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+.pill{display:inline-block;border-radius:999px;padding:3px 12px;font-size:12px;font-weight:600;background:rgba(61,214,140,.15);color:var(--success)}
+.pill.neg{background:rgba(255,92,112,.15);color:var(--danger)}
+.cnote{font-size:12px;color:var(--text-muted);margin-top:12px;border-top:1px solid rgba(160,140,230,.25);padding-top:10px}
+
+/* Sélecteur par jour / semaine / mois */
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.segbtn{flex:1;min-width:84px;min-height:44px;border-radius:12px;border:1px solid var(--violet-line);background:rgba(11,11,18,.22);color:var(--text-muted);font:600 14px Inter,sans-serif;cursor:pointer;transition:background .18s,border-color .18s}
+.segbtn:hover{background:rgba(109,74,255,.2)}
+.segbtn.on{border-color:var(--accent);background:rgba(109,74,255,.28);color:var(--accent)}
+
+/* Graphique et tableau */
+.chartbox{position:relative;height:300px}
+.tbl{overflow:auto;max-height:430px;border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th{position:sticky;top:0;background:rgba(40,28,85,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);text-align:right;padding:8px 12px;border-bottom:1px solid var(--violet-line);white-space:nowrap}
+td{text-align:right;padding:12px;border-bottom:1px solid var(--border);color:var(--number);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td:first-child{color:var(--text)}
+tr.total td{font-weight:700;background:rgba(109,74,255,.2);border-bottom:none}
+
+/* Boutons, synchro, messages */
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--violet-line);background:transparent;color:var(--text);font:600 14px Inter,sans-serif;cursor:pointer;transition:background .16s,border-color .16s}
+.btn:hover{background:rgba(109,74,255,.2)}
+.btn.pri{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.btn:focus-visible,.segbtn:focus-visible,.apptabs a:focus-visible,.syncb:focus-visible{outline:none;box-shadow:0 0 0 3px var(--focus-ring)}
+.syncb{border:0;cursor:pointer;min-height:44px;padding:0 14px;border-radius:999px;background:#6D4AFF26;color:#B9A8FF;font:600 12px Inter,sans-serif}
+.topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+dialog{background:#15141F;color:var(--text);border:1px solid var(--border);border-radius:16px;padding:16px;width:min(92vw,400px);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(11,11,18,.8)}
+dialog h2{font-size:18px;font-weight:600}
+#auth form{display:grid;gap:12px;margin-top:12px}
+#auth label{margin:0 0 4px}
+#auth input{width:100%;height:44px;background:#0B0B12;color:var(--number);border:1px solid var(--border);border-radius:12px;padding:0 12px;font:500 16px Inter,sans-serif}
+#auth input:focus{outline:none;border-color:var(--violet);box-shadow:0 0 0 3px var(--focus-ring)}
+#auth .row{display:flex;gap:8px;flex-wrap:wrap}
+.err{color:var(--danger);font-size:13px;min-height:18px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9;background:#1E1B2E;border:1px solid var(--accent);border-radius:12px;padding:10px 16px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.apptabs{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;margin-bottom:24px}
+.apptabs a{text-decoration:none;color:var(--text-muted);font-weight:600;padding:9px 18px;border-radius:999px;border:1px solid var(--border);transition:border-color .2s,color .2s}
+.apptabs a.on{color:var(--accent);border-color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+<div class="wrap">
+  <nav class="card apptabs" aria-label="Mes apps">
+    <a href="./">Budget</a>
+    <a href="tracker.html">Tracker</a>
+    <a href="objectifs.html">Objectifs</a>
+    <a href="calculateur.html">Calculateur d'intérêts</a>
+    <a href="salaire.html">Années de salaire</a>
+    <a href="salaire-epargne.html" class="on" aria-current="page">Salaire et épargne</a>
+    <a href="solo-mining.html">Solo mining</a>
+    <a href="convertisseur.html">Convertisseur</a>
+  </nav>
+  <header class="card topbar">
+    <div>
+      <h1>Salaire et épargne</h1>
+      <p class="sub">Change ton salaire à gauche, tout se recalcule à droite. Argent mis de côté à 0 % : aucun placement, aucun intérêt.</p>
+    </div>
+    <div class="acts">
+      <button class="btn" id="reset" type="button">Valeurs de départ</button>
+      <button class="syncb" id="syncbadge" type="button" aria-label="Synchronisation"></button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div>
+      <section class="card">
+        <div class="section-title">Salaire</div>
+        <div id="cfg-income"></div>
+      </section>
+      <section class="card" style="margin-top:24px">
+        <div class="section-title">Évolution</div>
+        <div id="cfg-evol"></div>
+      </section>
+    </div>
+
+    <div>
+      <div class="section-title sec">Scénarios, risques d'abord</div>
+      <div class="cards3" id="scen"></div>
+
+      <div class="section-title sec">Revenu net</div>
+      <div class="cards3" id="income"></div>
+
+      <div class="section-title sec">Épargne cumulée</div>
+      <section class="card">
+        <div class="chartbox"><canvas id="chart-line" aria-label="Épargne cumulée par scénario"></canvas></div>
+        <div class="cnote" id="chart-note"></div>
+      </section>
+
+      <div class="section-title sec">Mois par mois, scénario central</div>
+      <section class="card"><div class="tbl"><table id="tbl"></table></div></section>
+
+      <div class="section-title sec">Hypothèses</div>
+      <section class="card"><div id="hyp" class="muted"></div></section>
+    </div>
+  </div>
+</div>
+<dialog id="auth"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="chart.umd.js"></script>
+<script>
+(function () {
+  /* ===== Clés de stockage et Supabase (clé publique, table protégée par RLS) ===== */
+  var KEY = 'conti_salaire_epargne_v1', KD = 'conti_salaire_epargne_dirty', KBAK = 'conti_salaire_epargne_backup';
+  var URL_ = 'https://fgassqywgdhicqlnuaxo.supabase.co', KEYP = 'sb_publishable_XGm05ea3ZsH41BakP-X9bQ_pVbnj-7o', APP = 'salaire-epargne';
+  var KS = 'salaire_epargne_session', KN = 'salaire_epargne_nosync', KL = 'salaire_epargne_lastsync', KB = 'salaire_epargne_base';
+
+  /* ===== Réglages de départ (tes chiffres) ===== */
+  function defaults() {
+    return { unit: 1, gross: 257.525, net: 229.25, daysWeek: 5, weeks: 52, rate: 1.07, taxPct: 0,
+             raisePct: 0, raiseMonth: 7, monthlyExp: 2177.35, startSavings: 0, horizon: 24, rev: '' };
+  }
+  function parse(v) { var n = parseFloat(String(v).replace(/\s/g, '').replace(',', '.')); return isFinite(n) ? n : 0; }
+  function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+  function sanitize(o) {
+    if (!o || typeof o !== 'object') return null;
+    var d = defaults(), r = {}, k;
+    for (k in d) { if (k === 'rev') continue; r[k] = (typeof o[k] === 'number' && isFinite(o[k])) ? o[k] : d[k]; }
+    r.unit = clamp(Math.round(r.unit), 1, 3); r.daysWeek = clamp(Math.round(r.daysWeek), 1, 7);
+    r.weeks = clamp(Math.round(r.weeks), 1, 52); r.horizon = clamp(Math.round(r.horizon), 3, 36);
+    r.raiseMonth = clamp(Math.round(r.raiseMonth), 1, 36);
+    r.rev = typeof o.rev === 'string' ? o.rev : '';
+    return r;
+  }
+  var S = null;
+  try { S = sanitize(JSON.parse(localStorage.getItem(KEY))); } catch (e) {}
+  if (!S) S = defaults();
+
+  /* ===== Outils ===== */
+  function $(s) { return document.querySelector(s); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function toast(m) { var t = $('#toast'); t.textContent = m; t.classList.add('on'); setTimeout(function () { t.classList.remove('on'); }, 2600); }
+  function now() { return new Date().toISOString(); }
+  var fEur = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
+  var fChf = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'CHF' });
+  function eur(v) { return fEur.format(v); }
+  function chf(v) { return fChf.format(v); }
+  function sgn(v) { return (v >= 0 ? '+' : '-') + fEur.format(Math.abs(v)); }
+  function pct(v) { return v.toLocaleString('fr-FR', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' %'; }
+  function inp2(v) { return (Math.round(v * 100) / 100).toString().replace('.', ','); }
+  function persistLocal() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function changed() {            /* appelé à chaque modification de l'utilisateur */
+    S.rev = now(); persistLocal();
+    try { localStorage.setItem(KD, '1'); } catch (e) {}
+    render(); Sync.later();
+  }
+  function monthDate(i) { var n = new Date(); return new Date(n.getFullYear(), n.getMonth() + 1 + i, 1); }
+  function monthShort(i) { return monthDate(i).toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' }); }
+  function monthLong(i) { return monthDate(i).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); }
+
+  /* ===== Champs de configuration ===== */
+  var UNITS = [[1, 'Par jour'], [2, 'Par semaine'], [3, 'Par mois']];
+  var INCOME_FIELDS = [
+    { k: 'unit', seg: UNITS, label: 'Je saisis mon salaire' },
+    { k: 'gross', label: 'Salaire brut (CHF)', hint: 'Brut de ta fiche de paie, selon l\'unité choisie.' },
+    { k: 'net', label: 'Salaire net reçu (CHF)', hint: 'Ce que tu reçois vraiment, selon l\'unité choisie.' },
+    { k: 'daysWeek', label: 'Jours payés par semaine', range: [1, 7, 1], hint: '5, 4, 3...' },
+    { k: 'weeks', label: 'Semaines travaillées par an', range: [20, 52, 1] },
+    { k: 'rate', label: 'Taux de change CHF vers EUR', hint: 'Estimation. À mettre à jour avec le taux de ta banque.' },
+    { k: 'taxPct', label: 'Impôt et charges en France (% du net)', hint: '0 par défaut, non calculé. À vérifier avec un professionnel.' }
+  ];
+  var EVOL_FIELDS = [
+    { k: 'raisePct', label: 'Augmentation de salaire (%)', hint: 'Appliquée au brut et au net.' },
+    { k: 'raiseMonth', label: 'À partir du mois n°', range: [1, 36, 1] },
+    { k: 'monthlyExp', label: 'Dépenses mensuelles (EUR)', hint: 'Ton total de la page budget. Mets 0 pour voir ton net seul.' },
+    { k: 'startSavings', label: 'Épargne de départ (EUR)' },
+    { k: 'horizon', label: 'Horizon de simulation (mois)', range: [3, 36, 1], hint: '24 mois : de janvier 2027 à décembre 2028.' }
+  ];
+  function buildFields(box, fields) {
+    box.innerHTML = '';
+    fields.forEach(function (f) {
+      var wrap = document.createElement('div'); wrap.className = 'field'; wrap.style.marginBottom = '14px';
+      var head = document.createElement('div'); head.className = 'head';
+      var lab = document.createElement('label'); lab.textContent = f.label; lab.htmlFor = 'f_' + f.k;
+      head.appendChild(lab);
+      var out = null;
+      if (f.range) { out = document.createElement('span'); out.className = 'n'; head.appendChild(out); }
+      wrap.appendChild(head);
+      if (f.seg) {
+        var seg = document.createElement('div'); seg.className = 'seg'; seg.setAttribute('role', 'group');
+        f.seg.forEach(function (o) {
+          var b = document.createElement('button'); b.type = 'button'; b.textContent = o[1];
+          b.className = 'segbtn' + (S[f.k] === o[0] ? ' on' : '');
+          b.addEventListener('click', function () {
+            S[f.k] = o[0];
+            Array.prototype.forEach.call(seg.children, function (c) { c.classList.remove('on'); });
+            b.classList.add('on'); changed();
+          });
+          seg.appendChild(b);
+        });
+        wrap.appendChild(seg);
+      } else {
+        var i = document.createElement('input'); i.id = 'f_' + f.k;
+        if (f.range) {
+          i.type = 'range'; i.min = f.range[0]; i.max = f.range[1]; i.step = f.range[2]; i.value = S[f.k];
+          out.textContent = S[f.k];
+          i.addEventListener('input', function () { S[f.k] = parseFloat(i.value); out.textContent = i.value; changed(); });
+        } else {
+          i.type = 'text'; i.setAttribute('inputmode', 'decimal'); i.value = inp2(S[f.k]);
+          i.addEventListener('input', function () { S[f.k] = parse(i.value); changed(); });
+        }
+        wrap.appendChild(i);
+      }
+      if (f.hint) { var h = document.createElement('div'); h.className = 'hint'; h.textContent = f.hint; wrap.appendChild(h); }
+      box.appendChild(wrap);
+    });
+  }
+  function rebuild() { buildFields($('#cfg-income'), INCOME_FIELDS); buildFields($('#cfg-evol'), EVOL_FIELDS); render(); }
+
+  /* ===== Modèle de calcul ===== */
+  var SCEN = [
+    { id: 'def', title: 'Défavorable', weeksDelta: -5, rateMult: 0.95, taxAdd: 10, desc: '5 semaines non travaillées en plus, taux de change CHF/EUR -5 %, impôt et charges +10 points du net.' },
+    { id: 'cen', title: 'Central', weeksDelta: 0, rateMult: 1, taxAdd: 0, desc: 'Tes réglages tels qu\'ils sont à gauche.' },
+    { id: 'fav', title: 'Favorable', weeksDelta: 0, rateMult: 1.03, taxAdd: 0, desc: 'Taux de change CHF/EUR +3 %, rien d\'autre ne change.' }
+  ];
+  function perDay(amount) {       /* salaire saisi (jour, semaine ou mois) converti en salaire par jour payé */
+    var dpmBase = Math.max(0.01, S.daysWeek * S.weeks / 12);
+    if (S.unit === 2) return amount / Math.max(1, S.daysWeek);
+    if (S.unit === 3) return amount / dpmBase;
+    return amount;
+  }
+  function model(sc) {
+    var weeks = clamp(S.weeks + sc.weeksDelta, 1, 52), rate = S.rate * sc.rateMult;
+    var tax = clamp((S.taxPct + sc.taxAdd) / 100, 0, 0.95), nDay = perDay(S.net), dpm = S.daysWeek * weeks / 12;
+    var exp = S.monthlyExp, H = Math.round(S.horizon), rows = [], cum = S.startSavings, sumNet = 0, sumSave = 0;
+    for (var m = 1; m <= H; m++) {
+      var f = (S.raisePct && m >= S.raiseMonth) ? 1 + S.raisePct / 100 : 1;
+      var netChf = nDay * f * dpm, netEur = netChf * rate * (1 - tax), sv = netEur - exp;
+      cum += sv; sumNet += netEur; sumSave += sv;
+      rows.push({ m: m, netChf: netChf, netEur: netEur, exp: exp, save: sv, cum: cum });
+    }
+    return { rows: rows, weeks: weeks, rate: rate, tax: tax, exp: exp, nDay: nDay, dpm: dpm, final: cum, sumNet: sumNet, sumSave: sumSave, H: H };
+  }
+
+  /* ===== Affichage ===== */
+  var lineChart = null;
+  function renderScen(ms) {
+    var html = '';
+    ms.forEach(function (r, idx) {
+      var sc = SCEN[idx], share = r.sumNet > 0 ? r.sumSave / r.sumNet * 100 : 0, good = r.final >= 0;
+      html += '<div class="card' + (sc.id === 'cen' ? ' feat' : '') + '">'
+        + '<div class="micro">' + sc.title + '</div>'
+        + '<div class="big">' + sgn(r.final) + '</div>'
+        + '<div class="muted small">Mis de côté après ' + r.H + ' mois, à 0 %</div>'
+        + '<div style="margin-top:10px"><span class="pill' + (good ? '' : ' neg') + '">' + (good ? 'Gain' : 'Déficit') + ' ' + (share >= 0 ? '+' : '-') + pct(Math.abs(share)) + ' du net</span></div>'
+        + '<div class="muted small" style="margin-top:10px">Capacité moyenne : <span class="n">' + sgn(r.sumSave / r.H) + '</span> par mois</div>'
+        + '<div class="cnote">Estimation. ' + esc(sc.desc) + ' (' + r.weeks + ' semaines, 1 CHF = ' + r.rate.toFixed(3).replace('.', ',') + ' EUR, dépenses ' + eur(r.exp) + ' par mois.)</div>'
+        + '</div>';
+    });
+    $('#scen').innerHTML = html;
+  }
+  function renderIncome(c) {
+    var k = 1 - c.tax;
+    function card(label, chfV, gChf, note) {
+      return '<div class="card"><div class="micro">' + label + '</div><div class="big">' + eur(chfV * c.rate * k) + '</div><div class="muted small"><span class="n">' + chf(chfV) + '</span> net</div><div class="cnote">Brut : <span class="n">' + chf(gChf) + '</span>. ' + note + '</div></div>';
+    }
+    var gDay = perDay(S.gross), ret = S.gross > 0 ? (1 - S.net / S.gross) * 100 : 0;
+    $('#income').innerHTML =
+      card('Net par jour', c.nDay, gDay, 'Retenues d\'après tes chiffres : <span class="n">' + pct(ret) + '</span>.')
+    + card('Net par semaine', c.nDay * S.daysWeek, gDay * S.daysWeek, S.daysWeek + ' jours payés par semaine.')
+    + card('Net par mois', c.nDay * c.dpm, gDay * c.dpm, 'Moyenne : ' + S.daysWeek + ' jours x ' + c.weeks + ' semaines / 12 mois.');
+  }
+  function renderChart(ms) {
+    if (typeof Chart === 'undefined') { $('#chart-note').textContent = 'Le graphique n\'a pas pu se charger.'; return; }
+    var labels = ms[1].rows.map(function (r, i) { return monthShort(i); }), cols = ['#F5A524', '#5EEAD4', '#B9A8FF'];
+    var ds = ms.map(function (r, i) {
+      return { label: SCEN[i].title, data: r.rows.map(function (x) { return Math.round(x.cum * 100) / 100; }), borderColor: cols[i], backgroundColor: cols[i], tension: .3, pointRadius: 0, pointHoverRadius: 5, borderWidth: i === 1 ? 3 : 2 };
+    });
+    if (!lineChart) {
+      Chart.defaults.font.family = 'Inter, system-ui, sans-serif'; Chart.defaults.color = '#86CFC2';
+      lineChart = new Chart($('#chart-line'), { type: 'line', data: { labels: labels, datasets: ds }, options: {
+        responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { position: 'top', align: 'start', labels: { color: '#86CFC2', usePointStyle: true, boxWidth: 8 } },
+          tooltip: { backgroundColor: '#1E1B2E', borderColor: '#2A2740', borderWidth: 1, titleColor: '#5EEAD4', bodyColor: '#5EEAD4', callbacks: { label: function (c) { return c.dataset.label + ' : ' + eur(c.parsed.y); } } } },
+        scales: { x: { grid: { color: 'rgba(42,39,64,.5)' }, ticks: { color: '#86CFC2', maxTicksLimit: 12 } },
+                  y: { grid: { color: 'rgba(42,39,64,.5)' }, ticks: { color: '#5EEAD4', callback: function (v) { return (v / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' k€'; } } } }
+      } });
+    } else { lineChart.data.labels = labels; lineChart.data.datasets = ds; lineChart.update('none'); }
+    $('#chart-note').textContent = 'Argent mis de côté à 0 % : aucun placement, aucun intérêt. Épargne de départ de ' + eur(S.startSavings) + ' incluse. Estimation.';
+  }
+  function renderTable(c) {
+    var h = '<thead><tr><th>Mois</th><th>Net</th><th>Dépenses</th><th>Mis de côté</th><th>Cumul</th></tr></thead><tbody>';
+    c.rows.forEach(function (r, i) {
+      h += '<tr><td>' + monthLong(i) + '</td><td>' + eur(r.netEur) + '</td><td>' + eur(r.exp) + '</td><td>' + sgn(r.save) + '</td><td>' + eur(r.cum) + '</td></tr>';
+    });
+    h += '<tr class="total"><td>Total</td><td>' + eur(c.sumNet) + '</td><td>' + eur(c.exp * c.H) + '</td><td>' + sgn(c.sumSave) + '</td><td>' + eur(c.final) + '</td></tr></tbody>';
+    $('#tbl').innerHTML = h;
+  }
+  function renderHyp() {
+    var unitTxt = S.unit === 1 ? 'par jour' : (S.unit === 2 ? 'par semaine' : 'par mois');
+    $('#hyp').innerHTML =
+      '<p style="margin:0 0 8px"><strong>Faits (tes chiffres) :</strong> salaire saisi ' + unitTxt + ' : ' + chf(S.gross) + ' brut et ' + chf(S.net) + ' net.</p>'
+    + '<p style="margin:0 0 8px"><strong>Estimations :</strong> ' + S.daysWeek + ' jours payés par semaine, ' + S.weeks + ' semaines par an, 1 CHF = ' + S.rate.toFixed(3).replace('.', ',') + ' EUR, impôt et charges de ' + pct(S.taxPct) + ' du net, dépenses de ' + eur(S.monthlyExp) + ' par mois, constantes sur toute la période.</p>'
+    + '<p style="margin:0 0 8px"><strong>Argent mis de côté :</strong> à 0 %, sans placement, sans intérêt et sans inflation.</p>'
+    + '<p style="margin:0"><strong>Limites :</strong> le net suppose des retenues identiques chaque mois. L\'impôt français sur un revenu suisse n\'est pas calculé : vérifie avec un professionnel.</p>';
+  }
+  function render() {
+    var ms = SCEN.map(model);
+    renderScen(ms); renderIncome(ms[1]); renderChart(ms); renderTable(ms[1]); renderHyp();
+  }
+
+  /* ===== Synchronisation Supabase (table user_data, ligne app = salaire-epargne) ===== */
+  var Sync = (function () {
+    var sess = null, busy = false, again = false, timer = null, state = 'off', lastErr = '';
+    try { sess = JSON.parse(localStorage.getItem(KS)); } catch (e) {}
+    if (sess && !sess.r) sess = null;
+    function stamp() { return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date()).replace(',', ''); }
+    function dirty() { return localStorage.getItem(KD) === '1'; }
+    function label() {
+      if (!sess) return 'Local seulement';
+      if (state === 'sync') return 'Synchro en cours';
+      if (state === 'err') return 'Erreur de synchro';
+      return dirty() ? 'En attente' : 'Synchronisé';
+    }
+    function statusHtml() {
+      if (!sess) return 'Non connecté : les données restent seulement sur cet appareil.';
+      var last = localStorage.getItem(KL) || '';
+      if (state === 'sync') return 'Synchronisation en cours...';
+      if (state === 'err') return 'Erreur : ' + esc(lastErr) + '. Tes données sont gardées ici et seront renvoyées automatiquement.';
+      if (dirty()) return 'Modifications en attente d\'envoi (' + esc(sess.email || '') + ').';
+      return 'Synchronisé' + (last ? ' le ' + esc(last) : '') + ' (' + esc(sess.email || '') + ').';
+    }
+    function badge() { var b = $('#syncbadge'); if (b) b.textContent = label(); }
+    function setState(s, err) { state = s; lastErr = err || ''; badge(); var el = $('#syncstat'); if (el) el.innerHTML = statusHtml(); }
+    function saveSess() { try { localStorage.setItem(KS, JSON.stringify(sess)); } catch (e) {} }
+    function fail(msg, st) { var e = new Error(msg); e.st = st; return e; }
+    async function authCall(grant, body) {
+      var r = await fetch(URL_ + '/auth/v1/token?grant_type=' + grant, { method: 'POST', headers: { 'apikey': KEYP, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      var j = {}; try { j = await r.json(); } catch (e) {}
+      if (!r.ok) throw fail(j.error_description || j.msg || j.message || 'connexion refusée', r.status);
+      sess = { a: j.access_token, r: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000 - 60000, email: (j.user && j.user.email) || (sess && sess.email) || '' };
+      saveSess();
+    }
+    async function token() {
+      if (!sess) throw fail('non connecté', 0);
+      if (Date.now() > sess.exp) {
+        try { await authCall('refresh_token', { refresh_token: sess.r }); }
+        catch (e) { if (e.st === 400 || e.st === 401 || e.st === 403) logout(true); throw e; }
+      }
+      return sess.a;
+    }
+    async function rest(method, qs, body) {
+      var t = await token(), hd = { 'apikey': KEYP, 'Authorization': 'Bearer ' + t, 'Content-Type': 'application/json' };
+      if (method === 'POST') hd['Prefer'] = 'resolution=merge-duplicates,return=minimal';
+      var r = await fetch(URL_ + '/rest/v1/user_data' + qs, { method: method, headers: hd, body: body ? JSON.stringify(body) : undefined });
+      if (!r.ok) { var j = {}; try { j = await r.json(); } catch (e) {} throw fail(j.message || ('erreur ' + r.status), r.status); }
+      return method === 'GET' ? r.json() : null;
+    }
+    function backup(o) { try { localStorage.setItem(KBAK, JSON.stringify(o)); } catch (e) {} }
+    async function push() {
+      if (!S.rev) { S.rev = now(); persistLocal(); }
+      var snap = S.rev;
+      await rest('POST', '?on_conflict=user_id,app', { app: APP, data: S });
+      try { localStorage.setItem(KB, snap); } catch (e) {}
+      if (S.rev === snap) { try { localStorage.removeItem(KD); } catch (e) {} }
+    }
+    async function run() {
+      if (!sess) return;
+      if (busy) { again = true; return; }
+      busy = true; setState('sync');
+      try {
+        var rows = await rest('GET', '?app=eq.' + APP + '&select=data'), rc = sanitize(rows[0] && rows[0].data), d = dirty();
+        if (!rc) { await push(); }
+        else if (rc.rev && (rc.rev === localStorage.getItem(KB) || rc.rev === S.rev)) {
+          try { localStorage.setItem(KB, rc.rev); } catch (e) {}
+          if (d) await push();
+        }
+        else if (!d) { backup(S); S = rc; persistLocal(); try { localStorage.setItem(KB, S.rev); } catch (e) {} rebuild(); toast('Réglages récupérés depuis ton compte'); }
+        else {                    /* conflit : la version la plus récente gagne, l'autre est gardée en copie */
+          if (rc.rev > S.rev) { backup(S); S = rc; persistLocal(); try { localStorage.setItem(KB, S.rev); } catch (e) {} try { localStorage.removeItem(KD); } catch (e) {} rebuild(); toast('Version du compte plus récente gardée'); }
+          else { backup(rc); await push(); toast('Ta version locale, plus récente, est gardée'); }
+        }
+        try { localStorage.setItem(KL, stamp()); } catch (e) {}
+        setState('ok');
+      } catch (e) { setState('err', e && e.st ? e.message : 'réseau indisponible'); }
+      busy = false;
+      if (again) { again = false; later(); }
+    }
+    function later() { if (!sess) return; badge(); clearTimeout(timer); timer = setTimeout(run, 1200); }
+    function logout(silent) { sess = null; try { localStorage.removeItem(KS); } catch (e) {} setState('off'); if (!silent) toast('Déconnecté. Les données restent sur cet appareil.'); }
+    function panel(msg) {
+      var d = $('#auth');
+      if (sess) {
+        d.innerHTML = '<h2>Synchronisation</h2><div class="muted" id="syncstat" style="margin:8px 0 16px">' + statusHtml() + '</div><div class="row"><button class="btn" id="async" type="button">Synchroniser</button><button class="btn" id="aout" type="button">Se déconnecter</button><button class="btn" id="aclose" type="button">Fermer</button></div>';
+        if (!d.open) d.showModal();
+        $('#async').onclick = run; $('#aclose').onclick = function () { d.close(); };
+        $('#aout').onclick = function () { logout(); d.close(); };
+        return;
+      }
+      d.innerHTML = '<h2>Connexion</h2><div class="muted" style="margin-top:4px">Ton compte privé : tes réglages sont enregistrés en ligne et reviennent sur tous tes appareils.</div>'
+        + '<form id="authf"><div><label for="ae">E-mail</label><input type="email" id="ae" name="username" autocomplete="username" required></div>'
+        + '<div><label for="ap">Mot de passe</label><input type="password" id="ap" name="password" autocomplete="current-password" required></div>'
+        + '<div class="err" id="aerr" role="alert">' + esc(msg || '') + '</div>'
+        + '<button class="btn pri" type="submit" id="abtn">Se connecter</button><button class="btn" type="button" id="askip">Continuer sans synchro</button></form>';
+      if (!d.open) d.showModal();
+      $('#askip').onclick = function () { try { localStorage.setItem(KN, '1'); } catch (e) {} d.close(); };
+      $('#authf').onsubmit = async function (ev) {
+        ev.preventDefault(); var b = $('#abtn'); b.disabled = true; b.textContent = 'Connexion...';
+        try {
+          await authCall('password', { email: $('#ae').value.trim(), password: $('#ap').value });
+          try { localStorage.removeItem(KN); } catch (e) {} d.close(); d.innerHTML = '';
+          await run(); if (state === 'ok') toast('Connecté et synchronisé');
+        } catch (e) {
+          b.disabled = false; b.textContent = 'Se connecter';
+          $('#aerr').textContent = e.st === 400 ? 'E-mail ou mot de passe incorrect.' : ('Connexion impossible : ' + (e.message || 'réseau'));
+        }
+      };
+    }
+    function init() {
+      badge();
+      $('#syncbadge').addEventListener('click', function () { panel(); });
+      if (sess) run(); else if (localStorage.getItem(KN) !== '1') panel();
+      window.addEventListener('online', later);
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') run(); });
+    }
+    return { init: init, later: later };
+  })();
+
+  $('#reset').addEventListener('click', function () { S = defaults(); rebuild(); changed(); toast('Valeurs de départ remises'); });
+  rebuild();
+  Sync.init();
+})();
+</script>
+</body>
+</html>
