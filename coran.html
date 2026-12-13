@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<title>Lecture de livre</title>
+<title>Plan de lecture</title>
 <script src="chart.umd.js"></script>
 <style>
 :root{--bg:#3e3ea7;--surface:#1c1750;--raised:#2a2370;--border:#8378dc;--violet:#a58bff;--accent:#5eead4;--muted:#8fe3d4;--success:#3dd68c;--warning:#f5a524;--danger:#ff5c70;--badge:#a58bff40}
@@ -61,11 +61,11 @@ dialog form{display:flex;flex-direction:column;gap:16px;margin-top:16px}
 <div class="veil" aria-hidden="true" style="left:4%;top:-8%;width:30%;height:24%;opacity:.14"></div>
 <div class="veil" aria-hidden="true" style="right:6%;bottom:-8%;width:36%;height:26%;opacity:.18"></div>
 
-<nav class="apps" aria-label="Mes apps"><a href="./">Budget</a><a href="tracker.html">Tracker</a><a href="coran.html" class="on" aria-current="page">Coran</a><a href="objectifs.html">Objectifs</a><a href="calculateur.html">Calculateur d'intérêts</a><a href="salaire.html">Années de salaire</a><a href="salaire-epargne.html">Salaire et épargne</a><a href="solo-mining.html">Solo mining</a><a href="convertisseur.html">Convertisseur</a></nav>
+<nav class="apps" aria-label="Mes apps"><a href="./">Budget</a><a href="tracker.html">Tracker</a><a href="coran.html" class="on" aria-current="page">Plan de lecture</a><a href="objectifs.html">Objectifs</a><a href="calculateur.html">Calculateur d'intérêts</a><a href="salaire.html">Années de salaire</a><a href="salaire-epargne.html">Salaire et épargne</a><a href="solo-mining.html">Solo mining</a><a href="convertisseur.html">Convertisseur</a></nav>
 <main class="wrap">
   <div style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center">
     <div>
-      <div class="label">Tracker / Coran</div>
+      <div class="label">Mes apps / Plan de lecture</div>
       <h1>Lecture de livre</h1>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center"><button type="button" id="undo" aria-label="Annuler la dernière modification" title="Annuler" style="display:inline-flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Annuler</button><button type="button" id="redo" aria-label="Rétablir la modification annulée" title="Rétablir" style="display:inline-flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>Rétablir</button><span class="badge" id="syncb">Non connecté</span></div>
