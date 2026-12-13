@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Plan de lecture</title>
+<script src="chart.umd.js"></script>
+<style>
+:root{--bg:#3e3ea7;--surface:#1c1750;--raised:#2a2370;--border:#8378dc;--violet:#a58bff;--accent:#5eead4;--muted:#8fe3d4;--success:#3dd68c;--warning:#f5a524;--danger:#ff5c70;--badge:#a58bff40}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:20px;color:var(--accent);background:linear-gradient(to top right,#0B0B12,#2A1B5C);font-variant-numeric:tabular-nums}
+.veil{position:fixed;border-radius:50%;background:#6D4AFF;filter:blur(40px);pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:32px 16px;display:flex;flex-direction:column;gap:24px}
+@media(min-width:760px){.wrap{padding:32px}}
+h1{margin:0;font-size:32px;line-height:36px;font-weight:700}
+h2{margin:0}
+.label{font-size:11px;line-height:16px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;box-shadow:0 8px 24px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:16px;min-width:0}
+.card.hero{background:var(--raised);border-color:var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:24px}
+.row>*{flex:1 1 320px}
+.badge{display:inline-block;background:var(--badge);color:var(--accent);border-radius:999px;padding:4px 12px;font-size:12px;line-height:16px;font-weight:600}
+.badge.ok{color:var(--success)}.badge.ko{color:var(--danger)}
+.kpi{font-size:32px;line-height:36px;font-weight:700}
+.xl{font-size:48px;line-height:52px;font-weight:700}
+.muted{color:var(--muted)}
+.small{font-size:12px;line-height:16px}
+input[type=number],input[type=date]{width:100%;min-height:44px;background:var(--bg);color:var(--accent);border:1px solid var(--border);border-radius:12px;padding:0 12px;font:inherit;font-weight:700;color-scheme:dark}
+input:focus-visible,button:focus-visible{outline:none;border-color:var(--violet);box-shadow:0 0 0 3px #a58bff59}
+button{font:inherit;font-weight:700;min-height:44px;border-radius:12px;padding:0 16px;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--accent)}
+button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+button:disabled{opacity:.4;cursor:default}
+button.step{width:44px;padding:0;font-size:20px}
+button[aria-pressed=true]{background:var(--raised);border-color:var(--accent)}
+.field{display:flex;flex-direction:column;gap:8px}
+.inline{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.bar{position:relative;height:16px;border-radius:999px;background:var(--surface);border:1px solid var(--border);overflow:hidden}
+.bar>i{position:absolute;left:0;top:0;bottom:0;background:var(--violet);border-radius:999px}
+.bar>b{position:absolute;top:0;bottom:0;width:2px;background:var(--accent)}
+.frise{position:relative;display:flex;height:20px;gap:2px;border-radius:999px;overflow:hidden}
+.cursor{position:absolute;top:-6px;bottom:-6px;width:3px;background:var(--accent);border-radius:2px;box-shadow:0 0 0 2px var(--surface)}
+.months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));font-size:11px;color:var(--muted)}
+.hist{display:flex;flex-direction:column;max-height:420px;overflow-y:auto}
+.hist div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--raised)}
+.apps{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 0;max-width:1200px;margin:0 auto;position:relative;z-index:1}
+.apps a{min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--accent);text-decoration:none;font-size:14px}
+.apps a:hover{background:var(--raised)}
+.apps a.on{border-color:var(--violet);background:var(--raised)}
+dialog{background:var(--surface);color:var(--accent);border:1px solid var(--border);border-radius:16px;padding:24px;max-width:420px;width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+dialog::backdrop{background:#0B0B12cc}
+dialog form{display:flex;flex-direction:column;gap:16px;margin-top:16px}
+.err{color:var(--danger);min-height:20px}
+.dn{color:var(--danger)}
+</style>
+</head>
+<body>
+<div class="veil" aria-hidden="true" style="left:-8%;top:55%;width:46%;height:34%;opacity:.2"></div>
+<div class="veil" aria-hidden="true" style="right:-8%;top:-6%;width:44%;height:40%;opacity:.16"></div>
+<div class="veil" aria-hidden="true" style="left:30%;top:36%;width:38%;height:26%;opacity:.12"></div>
+<div class="veil" aria-hidden="true" style="left:4%;top:-8%;width:30%;height:24%;opacity:.14"></div>
+<div class="veil" aria-hidden="true" style="right:6%;bottom:-8%;width:36%;height:26%;opacity:.18"></div>
+
+<nav class="apps" aria-label="Mes apps"><a href="./">Budget</a><a href="tracker.html">Tracker</a><a href="coran.html" class="on" aria-current="page">Plan de lecture</a><a href="objectifs.html">Objectifs</a><a href="calculateur.html">Calculateur d'intérêts</a><a href="salaire.html">Années de salaire</a><a href="salaire-epargne.html">Salaire et épargne</a><a href="solo-mining.html">Solo mining</a><a href="convertisseur.html">Convertisseur</a></nav>
+<main class="wrap">
+  <div style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center">
+    <div>
+      <div class="label">Mes apps / Plan de lecture</div>
+      <h1>Plan de lecture</h1>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center"><button type="button" id="undo" aria-label="Annuler la dernière modification" title="Annuler" style="display:inline-flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Annuler</button><button type="button" id="redo" aria-label="Rétablir la modification annulée" title="Rétablir" style="display:inline-flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>Rétablir</button><span class="badge" id="syncb">Non connecté</span></div>
+  </div>
+
+  <div class="row">
+    <section class="card hero" aria-labelledby="t-saisie">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center">
+        <div class="label" id="t-saisie">Saisie du jour</div>
+        <span class="badge" id="actBadge"></span>
+      </div>
+      <div class="inline">
+        <div class="field" style="flex:1 1 180px">
+          <label class="label" for="today">Jour</label>
+          <input type="date" id="today" min="2027-01-01" max="2027-12-31" value="2027-01-01">
+        </div>
+        <button type="button" id="prev">Jour précédent</button>
+        <button type="button" id="next">Jour suivant</button>
+      </div>
+      <div><span class="kpi" id="goal">4</span> <span class="muted" id="goalTxt">pages à lire aujourd'hui</span></div>
+      <div class="inline">
+        <div class="field" style="flex:1 1 130px">
+          <label class="label" for="fajr">Après le Fajr</label>
+          <input type="number" id="fajr" min="0" max="200" value="0">
+        </div>
+        <div class="field" style="flex:1 1 130px">
+          <label class="label" for="soir">Après le Maghrib</label>
+          <input type="number" id="soir" min="0" max="200" value="0">
+        </div>
+        <div class="field" id="ishaWrap" style="flex:1 1 130px;display:none">
+          <label class="label" for="isha">Après l'Isha</label>
+          <input type="number" id="isha" min="0" max="200" value="0">
+        </div>
+      </div>
+      <button class="primary" type="button" id="save">Enregistre mes pages</button>
+      <div class="small" id="msg" role="status" aria-live="polite" style="min-height:16px"></div>
+    </section>
+  </div>
+
+  <div class="row" id="cards"></div>
+
+  <section class="card" aria-labelledby="t-courbe">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center">
+      <div class="label" id="t-courbe">Pages lues par jour</div>
+      <div class="inline">
+        <button type="button" id="r30" aria-pressed="true">30 jours</button>
+        <button type="button" id="r365" aria-pressed="false">Année</button>
+      </div>
+    </div>
+    <div style="position:relative;height:260px"><canvas id="chart" role="img" aria-label="Courbe des pages lues par jour comparée à l'objectif du jour"></canvas></div>
+    <div class="small muted">Violet : pages lues ce jour-là. Menthe en pointillés : objectif du jour (4 pages, environ 20 pendant le Ramadan).</div>
+  </section>
+
+  <section class="card" aria-labelledby="t-cal">
+    <div class="label" id="t-cal">Calendrier 2027</div>
+    <div style="position:relative;padding:6px 0">
+      <div class="frise" id="frise" role="img" aria-label="Frise de l'année 2027 avec les deux lectures, le Ramadan et la position du jour"></div>
+      <div class="cursor" id="cursor"></div>
+    </div>
+    <div class="months"><span>Jan</span><span>Fév</span><span>Mar</span><span>Avr</span><span>Mai</span><span>Juin</span><span>Juil</span><span>Août</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Déc</span></div>
+    <div class="small muted">Lecture 1 : 01/01 au 30/06 (Ramadan exclu). Lecture 2 : 01/07 au 30/11. Ramadan : 08/02 au 09/03 (estimation, à confirmer à la Nuit du doute).</div>
+  </section>
+
+  <section class="card" aria-labelledby="t-hist">
+    <div class="label" id="t-hist">Historique des saisies : modifie les pages directement</div>
+    <div class="hist" id="hist"></div>
+  </section>
+
+  <section class="card" aria-labelledby="t-sync">
+    <div class="label" id="t-sync">Synchronisation</div>
+    <div id="syncstat" class="muted"></div>
+    <div class="inline" id="syncbtns"></div>
+    <div class="small muted">Tes saisies sont enregistrées dans ta base Supabase privée (accès réservé à ton compte) et gardées aussi sur cet appareil. Si tu vides le navigateur, tu les retrouves en te reconnectant.</div>
+  </section>
+
+  <p class="small muted" style="margin:0">Hypothèses : édition Médine de 604 pages (fait). Marge = jours qu'il reste avant la date limite moins jours de lecture nécessaires pour les pages restantes, au rythme prévu (estimation). Avance ou retard = pages lues moins pages prévues à ce jour. Ramadan 2027 du 08/02 au 09/03 (estimation).</p>
+</main>
+<dialog id="auth" aria-labelledby="auth-t"></dialog>
+
+<script>
+(function(){
+var P=604, D0=Date.UTC(2027,0,1)/864e5, RS=38, RE=67, L1S=0, L1D=180, L2S=181, L2D=333, YEND=364, KEY='coran_data', KEY_DIRTY='coran_dirty';
+var st={pace:4,today:0,log:[],rev:''};
+function isoOf(i){return new Date((D0+i)*864e5).toISOString().slice(0,10);}
+var parisNow=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+var real=Math.round(Date.UTC(+parisNow.slice(0,4),+parisNow.slice(5,7)-1,+parisNow.slice(8,10))/864e5)-D0;
+try{var raw=localStorage.getItem(KEY); if(raw){var o=JSON.parse(raw); if(o&&o.log){st.log=o.log;st.rev=o.rev||'';}}}catch(e){}
+st.pace=4;
+st.today=Math.max(0,Math.min(364,real));
+function nowU(){return new Date().toISOString();}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({app:'coran',version:1,log:st.log,rev:st.rev}));}catch(e){}}
+function touch(){st.rev=nowU();try{localStorage.setItem(KEY_DIRTY,'1');}catch(e){}persist();if(window.Sync)Sync.later();}
+function liveLog(){return st.log.filter(function(x){return tot(x)>0;});}
+function tot(e){return (e.f||0)+(e.s||0)+(e.t||0);}
+function isRam(i){return i>=RS&&i<=RE;}
+function fmt(i){var d=new Date((D0+i)*864e5);return ('0'+d.getUTCDate()).slice(-2)+'/'+('0'+(d.getUTCMonth()+1)).slice(-2)+'/'+d.getUTCFullYear();}
+function iso(i){return new Date((D0+i)*864e5).toISOString().slice(0,10);}
+function fromIso(s){return Math.round(Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))/864e5)-D0;}
+function $(id){return document.getElementById(id);}
+function n(x){return x.toLocaleString('fr-FR');}
+function sgn(x){return (x>0?'+':x<0?'-':'')+n(Math.abs(x));}
+
+function derive(maxI){var a=0,b=0,r=0;
+  st.log.slice().sort(function(x,y){return x.i-y.i;}).forEach(function(e){
+    if(e.i>maxI)return; var q=tot(e);
+    if(isRam(e.i)){r=Math.min(P,r+q);}
+    else{var x=Math.min(P-a,q);a+=x;b=Math.min(P,b+q-x);}
+  });
+  return {L1:a,L2:b,R:r};
+}
+function plannedCum(start,i){if(i<start)return 0;var c=0;for(var j=start;j<=i;j++){if(!isRam(j))c++;}return Math.min(P,c*st.pace);}
+function ramPlanned(i){if(i<RS)return 0;var k=Math.min(30,i-RS+1);return Math.ceil(P*k/30);}
+function projFinish(start,rem,from,rate){var need=Math.ceil(rem/rate),j=Math.max(start,from),c=0;
+  for(var g=0;g<2000;g++,j++){if(!isRam(j)){c++;if(c>=need)return j;}} return j;}
+function todayPages(){var e=st.log.filter(function(x){return x.i===st.today;})[0];return e?tot(e):0;}
+
+function active(r){
+  if(isRam(st.today)) return r.R<P?'R':'RD';
+  if(r.L1<P) return 'L1';
+  if(r.L2<P) return 'L2';
+  return 'FIN';
+}
+function goalFor(act){
+  if(act==='R'){var k=st.today-RS+1;return Math.ceil(P*k/30)-Math.ceil(P*(k-1)/30);}
+  if(act==='L1'||act==='L2')return st.pace;
+  return 0;
+}
+function fillFields(){
+  var e=st.log.filter(function(x){return x.i===st.today&&tot(x)>0;})[0];
+  if(e){$('fajr').value=e.f;$('soir').value=e.s;$('isha').value=e.t||0;return;}
+  var prev=st.log.filter(function(x){return x.i<st.today&&tot(x)>0&&isRam(x.i)===isRam(st.today);}).sort(function(a,b){return b.i-a.i;})[0];
+  if(prev){$('fajr').value=prev.f;$('soir').value=prev.s;$('isha').value=prev.t||0;return;}
+  var g=goalFor(active(derive(st.today)));
+  if(isRam(st.today)){var f3=Math.ceil(g/3),s3=Math.ceil((g-f3)/2);$('fajr').value=f3;$('soir').value=s3;$('isha').value=g-f3-s3;}
+  else{$('fajr').value=Math.ceil(g/2);$('soir').value=Math.floor(g/2);$('isha').value=0;}
+}
+
+function alloc(){var m={L1:{},L2:{},R:{}},a=0;
+  st.log.slice().sort(function(x,y){return x.i-y.i;}).forEach(function(e){var q=tot(e);
+    if(isRam(e.i)){m.R[e.i]=(m.R[e.i]||0)+q;}
+    else{var x=Math.min(P-a,q);a+=x;if(x)m.L1[e.i]=(m.L1[e.i]||0)+x;if(q-x)m.L2[e.i]=(m.L2[e.i]||0)+(q-x);}
+  });return m;}
+function rateOf(key,start){var m=alloc()[key],c=0,t=0;
+  for(var j=st.today-1;j>=start&&c<7;j--){if(isRam(j)&&key!=='R')continue;c++;t+=(m[j]||0);}
+  return c?t/c:null;}
+function dayTxt(x){var r=Math.round(Math.abs(x)*10)/10;if(r===0)return '0 jour';return (x>0?'+':'-')+r.toLocaleString('fr-FR')+' jour'+(r>=2?'s':'');}
+function leadBadge(lead){var ok=lead>=0,a=Math.abs(lead);
+  return '<span class="badge '+(ok?'ok':'ko')+'">'+(ok?'En avance : ':'En retard : ')+sgn(lead)+' page'+(a>=2?'s':'')+'</span>';}
+
+function readingCard(key,title,start,deadline,read,isR){
+  var pct=(read/P*100), html='';
+  html+='<section class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><div class="label">'+title+'</div>';
+  var badge='',lines='';
+  if(isR){
+    if(read>=P){badge='<span class="badge ok">Terminée</span>';}
+    else if(st.today<RS){badge='<span class="badge">Commence le '+fmt(RS)+'</span>';}
+    else if(st.today>RE){badge='<span class="badge ko">-'+n(P-read)+' pages : non terminée</span>';}
+    else{var ref=todayPages()>0?st.today:st.today-1;var lead=derive(ref).R-ramPlanned(ref);
+      badge=leadBadge(lead);lines='<div class="small muted">Plan à ce jour : '+ramPlanned(ref)+' pages. Lu : '+derive(ref).R+' pages.</div>';
+      var left=RE-st.today+1; lines+='<div class="small muted">Reste '+n(P-read)+' pages en '+left+' jours : '+n(Math.ceil((P-read)/left))+' pages par jour.</div>';}
+    lines=(lines||'<div class="small muted">Lecture complète du 08/02 au 09/03 : environ 20 pages par jour.</div>');
+  }else{
+    if(read>=P){badge='<span class="badge ok">Terminée</span>';lines='<div class="small muted">Date limite : '+fmt(deadline)+'</div>';}
+    else{
+      var rate=st.pace, rem=P-read;
+      var rateTxt='Reste '+n(rem)+' pages, soit '+Math.ceil(rem/rate)+' jours de lecture à '+rate+' pages par jour.';
+      var from=(todayPages()>0)?st.today+1:st.today;
+      if(rate<=0||Math.ceil(rem/rate)>400){
+        badge='<span class="badge ko">Marge : rythme trop lent</span>';
+        lines='<div class="small muted">'+rateTxt+' Au rythme actuel, tu ne finis pas avant la fin de l\'année.</div>';
+      }else{
+        var fin=projFinish(start,rem,from,rate), marge=deadline-fin;
+        badge='<span class="badge '+(marge>=0?'ok':'ko')+'">Marge : '+dayTxt(marge)+(marge<0?' (retard)':'')+'</span>';
+        lines='<div class="small muted">'+rateTxt+' Fin projetée : <b>'+fmt(fin)+'</b>, date limite : <b>'+fmt(deadline)+'</b>.</div>';
+      }
+      if(st.today>=start){var ref=todayPages()>0?st.today:st.today-1;var lead=derive(ref)[key]-plannedCum(start,ref);
+        lines+='<div style="margin-top:4px">'+leadBadge(lead)+'</div><div class="small muted">Plan à ce jour : '+plannedCum(start,ref)+' pages ('+st.pace+' par jour). Lu : '+derive(ref)[key]+' pages.</div>';}
+    }
+  }
+  html+=badge+'</div>';
+  html+='<div><span class="xl">'+n(read)+'</span> <span class="muted">/ 604 pages</span> <span style="float:right;font-weight:700;font-size:20px">'+pct.toFixed(1).replace('.',',')+' %</span></div>';
+  html+='<div class="bar" role="img" aria-label="'+title+' : '+pct.toFixed(1)+' pour cent"><i style="width:'+pct+'%"></i></div>';
+  html+=lines+'</section>';
+  return html;
+}
+
+var undoS=[],redoS=[];
+function snap(){undoS.push(JSON.stringify(st.log));if(undoS.length>200)undoS.shift();redoS=[];}
+function syncUR(){$('undo').disabled=!undoS.length;$('redo').disabled=!redoS.length;}
+function restoreLog(json){var before={};st.log.forEach(function(x){before[x.i]=JSON.stringify([x.f,x.s,x.t]);});
+  var nl=JSON.parse(json),seen={};
+  nl.forEach(function(x){seen[x.i]=1;if(before[x.i]!==JSON.stringify([x.f,x.s,x.t]))x.u=nowU();});
+  st.log.forEach(function(x){if(!seen[x.i]&&tot(x)>0){nl.push({i:x.i,f:0,s:0,t:0,u:nowU()});}});
+  st.log=nl;touch();}
+function doUndo(){if(!undoS.length)return;redoS.push(JSON.stringify(st.log));restoreLog(undoS.pop());render();fillFields();$('msg').textContent='Modification annulée.';}
+function doRedo(){if(!redoS.length)return;undoS.push(JSON.stringify(st.log));restoreLog(redoS.pop());render();fillFields();$('msg').textContent='Modification rétablie.';}
+var chart=null,range=30;
+function dayPages(i){var t=0;st.log.forEach(function(e){if(e.i===i)t+=tot(e);});return t;}
+function dayGoal(i){if(isRam(i)){var k=i-RS+1;return Math.ceil(P*k/30)-Math.ceil(P*(k-1)/30);}return st.pace;}
+function drawChart(){
+  if(typeof Chart==='undefined'||!$('chart'))return;
+  var from=range===0?0:Math.max(0,st.today-range+1), to=range===0?YEND:Math.max(st.today,from+6);
+  to=Math.min(YEND,to);
+  var labels=[],actual=[],goal=[];
+  for(var i=from;i<=to;i++){var d=fmt(i);labels.push(d.slice(0,5));actual.push((i<st.today||(i===st.today&&dayPages(i)>0))?dayPages(i):null);goal.push(dayGoal(i));}
+  if(chart){chart.destroy();chart=null;}
+  var muted='#8fe3d4';
+  chart=new Chart($('chart'),{type:'line',data:{labels:labels,datasets:[
+    {label:'Pages lues',data:actual,borderColor:'#a58bff',backgroundColor:'#a58bff33',fill:true,tension:.35,borderWidth:2.5,pointRadius:range===0?0:3,pointBackgroundColor:'#a58bff',spanGaps:false},
+    {label:'Objectif du jour',data:goal,borderColor:'#5eead4',borderDash:[6,5],tension:0,borderWidth:2,pointRadius:0,fill:false}
+  ]},options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{align:'start',labels:{color:muted,boxWidth:14}},tooltip:{titleColor:'#5eead4',bodyColor:'#5eead4',backgroundColor:'#1c1750',borderColor:'#8378dc',borderWidth:1}},
+    scales:{x:{ticks:{color:muted,maxTicksLimit:10,maxRotation:0},grid:{color:'#8378dc22'}},y:{beginAtZero:true,suggestedMax:Math.max(6,dayGoal(st.today)+2),ticks:{color:muted,precision:0},grid:{color:'#8378dc22'}}}}});
+}
+function setRange(r){range=r;$('r30').setAttribute('aria-pressed',r===30);$('r365').setAttribute('aria-pressed',r===0);drawChart();}
+function render(keepHist){
+  var now=derive(st.today), act=active(now);
+  $('today').value=iso(st.today);
+  $('ishaWrap').style.display=isRam(st.today)?'flex':'none';
+  var names={L1:'Lecture 1',L2:'Lecture 2',R:'Ramadan',RD:'Ramadan terminé',FIN:'Lectures terminées'};
+  $('actBadge').textContent=names[act];
+  var g=goalFor(act);
+  $('goal').textContent=g; $('goalTxt').textContent=act==='FIN'||act==='RD'?'plus rien à lire':(g>1?'pages à lire aujourd\'hui':'page à lire aujourd\'hui');
+  var cards=readingCard('L1','Lecture 1 : 01/01 au 30/06',L1S,L1D,now.L1,false)+readingCard('L2','Lecture 2 : 01/07 au 30/11',L2S,L2D,now.L2,false)+readingCard('R','Ramadan : 08/02 au 09/03',RS,RE,now.R,true);
+  $('cards').innerHTML=cards;
+  var seg=[[38,'#a58bff'],[30,'#5eead4'],[113,'#a58bff'],[153,'#6D4AFF'],[31,'#8378dc80']];
+  $('frise').innerHTML=seg.map(function(s){return '<div style="flex:'+s[0]+' 1 0;background:'+s[1]+'"></div>';}).join('');
+  $('cursor').style.left='calc('+((st.today+.5)/365*100)+'% - 1px)';
+  var h=liveLog().sort(function(a,b){return b.i-a.i;});
+  if(!keepHist)$('hist').innerHTML=h.length?h.map(function(e){return '<div><span style="min-width:96px">'+fmt(e.i)+'</span><label class="small muted">Fajr <input type="number" min="0" max="200" value="'+e.f+'" data-ed="f" data-i="'+e.i+'" style="width:72px;min-height:36px"></label><label class="small muted">Maghrib <input type="number" min="0" max="200" value="'+e.s+'" data-ed="s" data-i="'+e.i+'" style="width:72px;min-height:36px"></label>'+(isRam(e.i)?'<label class="small muted">Isha <input type="number" min="0" max="200" value="'+(e.t||0)+'" data-ed="t" data-i="'+e.i+'" style="width:72px;min-height:36px"></label>':'')+'<button type="button" data-rm="'+e.i+'" aria-label="Retirer la saisie du '+fmt(e.i)+'">Retirer</button></div>';}).join(''):'<div class="muted">Aucune saisie pour le moment.</div>';
+  syncUR();drawChart();
+}
+
+function setToday(i){st.today=Math.max(0,Math.min(YEND,i));render();fillFields();$('msg').textContent='';}
+
+$('save').addEventListener('click',function(){
+  var f=Math.max(0,Math.round(+$('fajr').value)||0), s=Math.max(0,Math.round(+$('soir').value)||0), t=isRam(st.today)?Math.max(0,Math.round(+$('isha').value)||0):0;
+  snap();
+  var ex=st.log.filter(function(x){return x.i===st.today;})[0];
+  if(ex){ex.f=f;ex.s=s;ex.t=t;ex.u=nowU();}else if(f+s+t>0)st.log.push({i:st.today,f:f,s:s,t:t,u:nowU()});
+  touch();render();
+  $('msg').textContent=(f+s+t>0)?('Enregistré : '+(f+s+t)+' page'+(f+s+t>1?'s':'')+' le '+fmt(st.today)+'.'):('Saisie du '+fmt(st.today)+' retirée.');
+});
+$('today').addEventListener('change',function(){if(this.value)setToday(fromIso(this.value));});
+$('next').addEventListener('click',function(){setToday(st.today+1);});
+$('undo').addEventListener('click',doUndo);
+$('redo').addEventListener('click',doRedo);
+$('r30').addEventListener('click',function(){setRange(30);});
+$('r365').addEventListener('click',function(){setRange(0);});
+$('prev').addEventListener('click',function(){setToday(st.today-1);});
+$('hist').addEventListener('change',function(ev){
+  var t=ev.target;if(!t.getAttribute||!t.getAttribute('data-ed'))return;
+  var i=+t.getAttribute('data-i'),v=Math.max(0,Math.round(+t.value)||0),e=st.log.filter(function(x){return x.i===i;})[0];
+  if(!e)return;snap();e[t.getAttribute('data-ed')]=v;e.u=nowU();
+  touch();render(true);if(i===st.today)fillFields();$('msg').textContent='Saisie du '+fmt(i)+' modifiée.';
+});
+$('hist').addEventListener('click',function(ev){
+  var b=ev.target.closest('button[data-rm]');if(!b)return;
+  var i=+b.getAttribute('data-rm');snap();st.log.forEach(function(x){if(x.i===i){x.f=0;x.s=0;x.t=0;x.u=nowU();}});
+  touch();render();fillFields();$('msg').textContent='Saisie du '+fmt(i)+' retirée.';
+});
+
+/* ---------- Synchronisation Supabase (clé publique : sans danger, la table est protégée par RLS) ---------- */
+var Sync=(function(){
+  var URL_='https://fgassqywgdhicqlnuaxo.supabase.co', KEYP='sb_publishable_XGm05ea3ZsH41BakP-X9bQ_pVbnj-7o';
+  var KS='coran_session', KN='coran_nosync', KL='coran_lastsync', KB='coran_base';
+  var sess=null, busy=false, again=false, timer=null, state='off', lastErr='';
+  try{sess=JSON.parse(localStorage.getItem(KS));}catch(e){}
+  if(sess&&!sess.r)sess=null;
+  function esc(x){return String(x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function stamp(){return new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date()).replace(',','');}
+  function dirty(){return localStorage.getItem(KEY_DIRTY)==='1';}
+  function statusHtml(){
+    if(!sess)return 'Non connecté : les données restent seulement sur cet appareil.';
+    var last=localStorage.getItem(KL)||'';
+    if(state==='sync')return 'Synchronisation en cours...';
+    if(state==='err')return '<span class="dn">Erreur</span> : '+esc(lastErr)+'. Tes données sont gardées ici et seront renvoyées automatiquement.';
+    if(dirty())return 'Modifications en attente d\'envoi ('+esc(sess.email||'')+').';
+    return 'Synchronisé'+(last?' le '+esc(last):'')+' ('+esc(sess.email||'')+').';
+  }
+  function paint(){
+    var b=$('syncb'),t=$('syncstat'),bt=$('syncbtns');
+    var label=!sess?'Non connecté':state==='sync'?'Synchro en cours':state==='err'?'Erreur de synchro':dirty()?'En attente d\'envoi':'Synchronisé';
+    if(b)b.textContent=label; if(t)t.innerHTML=statusHtml();
+    if(bt)bt.innerHTML=sess?'<button type="button" data-a="sync-now">Synchroniser maintenant</button><button type="button" data-a="sync-out">Se déconnecter</button>':'<button type="button" class="primary" data-a="sync-login">Se connecter</button>';
+  }
+  function setState(s,err){state=s;lastErr=err||'';paint();}
+  function saveSess(){try{localStorage.setItem(KS,JSON.stringify(sess));}catch(e){}}
+  function fail(msg,stt){var e=new Error(msg);e.st=stt;return e;}
+  async function authCall(grant,body){
+    var r=await fetch(URL_+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{'apikey':KEYP,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    var j={};try{j=await r.json();}catch(e){}
+    if(!r.ok)throw fail(j.error_description||j.msg||j.message||'connexion refusée',r.status);
+    sess={a:j.access_token,r:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000-60000,email:(j.user&&j.user.email)||(sess&&sess.email)||''};
+    saveSess();
+  }
+  async function token(){
+    if(!sess)throw fail('non connecté',0);
+    if(Date.now()>sess.exp){
+      try{await authCall('refresh_token',{refresh_token:sess.r});}
+      catch(e){if(e.st===400||e.st===401||e.st===403){logout(true);}throw e;}
+    }
+    return sess.a;
+  }
+  async function rest(method,qs,body){
+    var t=await token();
+    var hd={'apikey':KEYP,'Authorization':'Bearer '+t,'Content-Type':'application/json'};
+    if(method==='POST')hd['Prefer']='resolution=merge-duplicates,return=minimal';
+    var r=await fetch(URL_+'/rest/v1/user_data'+qs,{method:method,headers:hd,body:body?JSON.stringify(body):undefined});
+    if(!r.ok){var j={};try{j=await r.json();}catch(e){}throw fail(j.message||('erreur '+r.status),r.status);}
+    return method==='GET'?r.json():null;
+  }
+  function hasData(){return liveLog().length>0;}
+  function mergeLogs(a,b){var m={};
+    (a||[]).concat(b||[]).forEach(function(x){var k=x.i;if(!m[k]||String(x.u||'')>String(m[k].u||''))m[k]=x;});
+    return Object.keys(m).map(function(k){return m[k];});}
+  async function push(){
+    if(!st.rev){st.rev=nowU();persist();}
+    var snapshot=st.rev;
+    await rest('POST','?on_conflict=user_id,app',{app:'coran',data:{app:'coran',version:1,log:st.log,rev:st.rev}});
+    try{localStorage.setItem(KB,snapshot);}catch(e){}
+    if(st.rev===snapshot){try{localStorage.removeItem(KEY_DIRTY);}catch(e){}}
+  }
+  async function run(){
+    if(!sess)return;
+    if(busy){again=true;return;}
+    busy=true;setState('sync');
+    try{
+      var rows=await rest('GET','?app=eq.coran&select=data'),remote=rows[0]&&rows[0].data;
+      var isDirty=dirty()||(!st.rev&&hasData());
+      if(!remote||!Array.isArray(remote.log)){
+        if(hasData()||isDirty)await push();
+      }else if(remote.rev&&(remote.rev===localStorage.getItem(KB)||remote.rev===st.rev)){
+        try{localStorage.setItem(KB,remote.rev);}catch(e){}
+        if(isDirty)await push();
+      }else if(!isDirty){
+        st.log=remote.log;st.rev=remote.rev||nowU();persist();try{localStorage.setItem(KB,st.rev);}catch(e){}
+        render();fillFields();
+      }else{
+        st.log=mergeLogs(remote.log,st.log);st.rev=nowU();persist();
+        await push();render();fillFields();$('msg').textContent='Données fusionnées avec celles du serveur.';
+      }
+      try{localStorage.setItem(KL,stamp());}catch(e){}
+      setState('ok');
+    }catch(e){
+      setState('err',e&&e.st?e.message:'réseau indisponible');
+    }
+    busy=false;
+    if(again){again=false;later();}
+  }
+  function later(){if(!sess)return;clearTimeout(timer);timer=setTimeout(run,1200);paint();}
+  function logout(silent){
+    sess=null;try{localStorage.removeItem(KS);}catch(e){}setState('off');
+    if(!silent)$('msg').textContent='Déconnecté. Les données restent sur cet appareil.';
+  }
+  function openLogin(msg){
+    var d=$('auth');
+    d.innerHTML='<h2 id="auth-t" style="margin:0">Connexion</h2><div class="muted" style="margin-top:4px">Ton compte privé : tes pages lues sont enregistrées en ligne et ne disparaissent plus.</div>'+
+      '<form id="authf"><div class="field"><label class="label" for="ae">E-mail</label><input type="email" id="ae" name="username" autocomplete="username" required style="width:100%;min-height:44px;background:var(--bg);color:var(--accent);border:1px solid var(--border);border-radius:12px;padding:0 12px;font:inherit"></div>'+
+      '<div class="field"><label class="label" for="ap">Mot de passe</label><input type="password" id="ap" name="password" autocomplete="current-password" required style="width:100%;min-height:44px;background:var(--bg);color:var(--accent);border:1px solid var(--border);border-radius:12px;padding:0 12px;font:inherit"></div>'+
+      '<div class="err" id="aerr" role="alert">'+esc(msg||'')+'</div>'+
+      '<button class="primary" type="submit" id="abtn">Se connecter</button><button type="button" id="askip">Continuer sans synchro</button></form>';
+    if(!d.open)d.showModal();
+    $('askip').onclick=function(){try{localStorage.setItem(KN,'1');}catch(e){}d.close();};
+    $('authf').onsubmit=async function(ev){
+      ev.preventDefault();var b=$('abtn');b.disabled=true;b.textContent='Connexion...';
+      try{
+        await authCall('password',{email:$('ae').value.trim(),password:$('ap').value});
+        try{localStorage.removeItem(KN);}catch(e){}d.close();d.innerHTML='';
+        await run();
+        if(state==='ok')$('msg').textContent='Connecté et synchronisé.';
+      }catch(e){
+        b.disabled=false;b.textContent='Se connecter';
+        $('aerr').textContent=e.st===400?'E-mail ou mot de passe incorrect.':('Connexion impossible : '+(e.message||'réseau'));
+      }
+    };
+  }
+  function init(){
+    paint();
+    if(sess)run();else if(localStorage.getItem(KN)!=='1')openLogin();
+    window.addEventListener('online',later);
+    document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')run();});
+    document.addEventListener('click',function(e){
+      var b=e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a;
+      if(a==='sync-now')run();else if(a==='sync-out')logout();else if(a==='sync-login')openLogin();
+    });
+  }
+  return {init:init,later:later,on:function(){return !!sess;}};
+})();
+window.Sync=Sync;
+render();fillFields();
+Sync.init();
+})();
+</script>
+</body>
+</html>
