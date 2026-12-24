@@ -243,6 +243,7 @@ dialog h2{font-size:18px;font-weight:600}
           var b = document.createElement('button'); b.type = 'button'; b.textContent = o[1];
           b.className = 'segbtn' + (S[f.k] === o[0] ? ' on' : '');
           b.addEventListener('click', function () {
+            if (f.k === 'unit') convertUnit(o[0]);
             S[f.k] = o[0];
             Array.prototype.forEach.call(seg.children, function (c) { c.classList.remove('on'); });
             b.classList.add('on'); changed();
@@ -279,6 +280,14 @@ dialog h2{font-size:18px;font-weight:600}
     if (S.unit === 2) return amount / Math.max(1, S.daysWeek);
     if (S.unit === 3) return amount / dpmBase;
     return amount;
+  }
+  function convertUnit(next) {    /* change d'unité : convertit le brut et le net saisis */
+    var coef = [1, Math.max(1, S.daysWeek), Math.max(0.01, S.daysWeek * S.weeks / 12)];
+    var ratio = coef[next - 1] / coef[S.unit - 1];
+    ['gross', 'net'].forEach(function (k) {
+      S[k] = S[k] * ratio;
+      var i = $('#f_' + k); if (i) i.value = inp2(S[k]);
+    });
   }
   function model(sc) {
     var weeks = clamp(S.weeks + sc.weeksDelta, 1, 52), rate = S.rate * sc.rateMult;
