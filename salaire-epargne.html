@@ -169,7 +169,7 @@ dialog h2{font-size:18px;font-weight:600}
   /* ===== Réglages de départ (tes chiffres) ===== */
   function defaults() {
     return { unit: 1, gross: 257.525, net: 229.25, daysWeek: 5, weeks: 52, rate: 1.07, taxPct: 0,
-             returnPct: 0, raisePct: 0, raiseMonth: 7, monthlyExp: 2177.35, startSavings: 0, horizon: 24, rev: '' };
+             returnPct: 0, raisePct: 0, raiseMonth: 7, monthlyExp: 2177.35, startSavings: 0, horizon: 24, horizonUnit: 1, rev: '' };
   }
   function parse(v) { var n = parseFloat(String(v).replace(/\s/g, '').replace(',', '.')); return isFinite(n) ? n : 0; }
   function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
@@ -178,8 +178,8 @@ dialog h2{font-size:18px;font-weight:600}
     var d = defaults(), r = {}, k;
     for (k in d) { if (k === 'rev') continue; r[k] = (typeof o[k] === 'number' && isFinite(o[k])) ? o[k] : d[k]; }
     r.unit = clamp(Math.round(r.unit), 1, 3); r.daysWeek = clamp(Math.round(r.daysWeek), 1, 7);
-    r.weeks = clamp(Math.round(r.weeks), 1, 52); r.horizon = clamp(Math.round(r.horizon), 3, 36);
-    r.raiseMonth = clamp(Math.round(r.raiseMonth), 1, 36);
+    r.weeks = clamp(Math.round(r.weeks), 1, 52); r.horizon = clamp(Math.round(r.horizon), 3, 120); r.horizonUnit = clamp(Math.round(r.horizonUnit), 1, 2);
+    r.raiseMonth = clamp(Math.round(r.raiseMonth), 1, 120);
     r.returnPct = clamp(r.returnPct, -90, 100);
     r.rev = typeof o.rev === 'string' ? o.rev : '';
     return r;
@@ -210,6 +210,12 @@ dialog h2{font-size:18px;font-weight:600}
   function monthShort(i) { return monthDate(i).toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' }); }
   function monthLong(i) { return monthDate(i).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); }
 
+  function duree(h) {             /* 24 -> "24 mois" ou "2 ans" selon le choix */
+    if (S.horizonUnit !== 2) return h + ' mois';
+    return (h / 12) + (h >= 24 ? ' ans' : ' an');
+  }
+  function periode() { return 'De ' + monthLong(0) + ' à ' + monthLong(S.horizon - 1) + '.'; }
+
   /* ===== Champs de configuration ===== */
   var UNITS = [[1, 'Par jour'], [2, 'Par semaine'], [3, 'Par mois']];
   var INCOME_FIELDS = [
@@ -220,14 +226,15 @@ dialog h2{font-size:18px;font-weight:600}
     { k: 'weeks', label: 'Semaines travaillées par an', range: [20, 52, 1] },
     { k: 'rate', label: 'Taux de change CHF vers EUR', hint: 'Estimation. À mettre à jour avec le taux de ta banque.' },
     { k: 'taxPct', label: 'Impôt et charges en France (% du net)', hint: '0 par défaut, non calculé. À vérifier avec un professionnel.' },
-    { k: 'horizon', label: 'Horizon de simulation (mois)', range: [3, 36, 1], hint: '24 mois : de janvier 2027 à décembre 2028.' }
+    { k: 'horizonUnit', seg: [[1, 'Par mois'], [2, 'En années']], label: 'Durée de la simulation' },
+    { k: 'horizon', label: 'Horizon', range: [3, 120, 1] }
   ];
   var EVOL_FIELDS = [
     { k: 'monthlyExp', label: 'Dépenses mensuelles (EUR)', hint: 'Ton total de la page budget. Mets 0 pour voir ton net seul.' },
     { k: 'startSavings', label: 'Épargne de départ (EUR)' },
     { k: 'returnPct', label: 'Rendement composé (% par an)', hint: '0 = aucun placement. Calculé chaque mois sur ce que tu as déjà versé. Estimation, jamais garanti.' },
     { k: 'raisePct', label: 'Augmentation de salaire (%)', hint: 'Appliquée au brut et au net.' },
-    { k: 'raiseMonth', label: 'À partir du mois n°', range: [1, 36, 1] }
+    { k: 'raiseMonth', label: 'À partir du mois n°', range: [1, 120, 1] }
   ];
   function buildFields(box, fields) {
     box.innerHTML = '';
@@ -248,13 +255,29 @@ dialog h2{font-size:18px;font-weight:600}
             if (f.k === 'unit') convertUnit(o[0]);
             S[f.k] = o[0];
             Array.prototype.forEach.call(seg.children, function (c) { c.classList.remove('on'); });
-            b.classList.add('on'); changed();
+            b.classList.add('on');
+            if (f.k === 'horizonUnit') {   /* en années : arrondit à l'année entière */
+              if (S.horizonUnit === 2) S.horizon = clamp(Math.round(S.horizon / 12), 1, 10) * 12;
+              changed(); rebuild(); return;
+            }
+            changed();
           });
           seg.appendChild(b);
         });
         wrap.appendChild(seg);
       } else {
         var i = document.createElement('input'); i.id = 'f_' + f.k;
+        if (f.k === 'horizon') {
+          var years = S.horizonUnit === 2, note = document.createElement('div');
+          i.type = 'range'; i.min = years ? 1 : 3; i.max = years ? 10 : 120; i.step = 1;
+          i.value = years ? S.horizon / 12 : S.horizon;
+          out.textContent = duree(S.horizon); note.className = 'hint'; note.textContent = periode();
+          i.addEventListener('input', function () {
+            S.horizon = parseInt(i.value, 10) * (years ? 12 : 1);
+            out.textContent = duree(S.horizon); note.textContent = periode(); changed();
+          });
+          wrap.appendChild(i); wrap.appendChild(note); box.appendChild(wrap); return;
+        }
         if (f.range) {
           i.type = 'range'; i.min = f.range[0]; i.max = f.range[1]; i.step = f.range[2]; i.value = S[f.k];
           out.textContent = S[f.k];
@@ -317,7 +340,7 @@ dialog h2{font-size:18px;font-weight:600}
       html += '<div class="card' + (sc.id === 'cen' ? ' feat' : '') + '">'
         + '<div class="micro">' + sc.title + '</div>'
         + '<div class="big">' + sgn(r.final) + '</div>'
-        + '<div class="muted small">Total après ' + r.H + ' mois</div>'
+        + '<div class="muted small">Total après ' + duree(r.H) + '</div>'
         + '<div class="muted small">Versé : <span class="n">' + sgn(r.sumSave) + '</span>, rendement : <span class="n">' + sgn(r.sumGain) + '</span></div>'
         + '<div style="margin-top:10px"><span class="pill' + (good ? '' : ' neg') + '">' + (good ? 'Gain' : 'Déficit') + ' ' + (share >= 0 ? '+' : '-') + pct(Math.abs(share)) + ' du net</span></div>'
         + '<div class="muted small" style="margin-top:10px">Capacité moyenne : <span class="n">' + sgn(r.sumSave / r.H) + '</span> par mois</div>'
