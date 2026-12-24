@@ -219,12 +219,12 @@ dialog h2{font-size:18px;font-weight:600}
     { k: 'daysWeek', label: 'Jours payés par semaine', range: [1, 7, 1], hint: '5, 4, 3...' },
     { k: 'weeks', label: 'Semaines travaillées par an', range: [20, 52, 1] },
     { k: 'rate', label: 'Taux de change CHF vers EUR', hint: 'Estimation. À mettre à jour avec le taux de ta banque.' },
-    { k: 'taxPct', label: 'Impôt et charges en France (% du net)', hint: '0 par défaut, non calculé. À vérifier avec un professionnel.' }
+    { k: 'taxPct', label: 'Impôt et charges en France (% du net)', hint: '0 par défaut, non calculé. À vérifier avec un professionnel.' },
+    { k: 'horizon', label: 'Horizon de simulation (mois)', range: [3, 36, 1], hint: '24 mois : de janvier 2027 à décembre 2028.' }
   ];
   var EVOL_FIELDS = [
     { k: 'monthlyExp', label: 'Dépenses mensuelles (EUR)', hint: 'Ton total de la page budget. Mets 0 pour voir ton net seul.' },
     { k: 'startSavings', label: 'Épargne de départ (EUR)' },
-    { k: 'horizon', label: 'Horizon de simulation (mois)', range: [3, 36, 1], hint: '24 mois : de janvier 2027 à décembre 2028.' },
     { k: 'returnPct', label: 'Rendement composé (% par an)', hint: '0 = aucun placement. Calculé chaque mois sur ce que tu as déjà versé. Estimation, jamais garanti.' },
     { k: 'raisePct', label: 'Augmentation de salaire (%)', hint: 'Appliquée au brut et au net.' },
     { k: 'raiseMonth', label: 'À partir du mois n°', range: [1, 36, 1] }
