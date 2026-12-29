@@ -401,6 +401,11 @@
   .bc .dot{display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:8px;}
   .stat-card .bc .value{font-size:32px; white-space:nowrap;}
   .bc .foot{margin:0;}
+  .bilan-bar{grid-column:1 / -1; display:flex; gap:4px; height:56px;}
+  .bilan-bar > div{display:flex; align-items:center; padding:0 16px; border-radius:12px; overflow:hidden; white-space:nowrap; color:#0B0B12; font-weight:700; font-size:14px; min-width:0;}
+  #barPlan{background:#B9A8FF; flex:none;}
+  #barFree{background:#5EEAD4; flex:1;}
+  @media (max-width:640px){ .bilan-bar > div{padding:0 8px; font-size:11px; white-space:normal;} }
   @media (max-width:900px){ .bilan-ring{grid-template-columns:1fr;} .stat-card .bc .value{font-size:26px;} .bilan-left{order:-1;} .bilan-left .ring{width:240px; height:240px;} }
 </style>
 </head>
@@ -465,6 +470,7 @@
         <div class="bc bc-main"><span class="lab"><i class="dot" style="background:#5EEAD4"></i>Libre à investir · <span id="statInvested">0 %</span></span><span class="value" id="statInvestable">0 €</span><span class="foot" id="statInvestedFoot"></span></div>
         <div class="bc"><span class="lab">Écart net · <span id="statNetPct">0 %</span></span><span class="value" id="statNet">0 €</span><span class="foot" id="statNetFoot"></span></div>
       </div>
+      <div class="bilan-bar"><div id="barPlan"></div><div id="barFree"></div></div>
     </div>
   </section>
 
@@ -1535,6 +1541,15 @@ function renderStats(totals){
   document.getElementById("statInvestedFoot").textContent = revenue > 0
     ? (carry > 0 ? "Dont " + fmt(carry) + " reportés du mois précédent" : "Revenu moins budget prévu")
     : "Renseigne ton revenu prévu";
+
+  // barre du revenu : budget prévu (hors investissement) contre libre à investir
+  const bPct = revenue > 0 ? cl(totals.totalBudgetNoInvest / revenue * 100) : 0;
+  const barPlan = document.getElementById("barPlan"), barFree = document.getElementById("barFree");
+  barPlan.style.width = bPct + "%";
+  barPlan.style.display = bPct > 0 ? "" : "none";
+  barPlan.textContent = "Budget prévu · " + pf(bPct);
+  barFree.style.display = revenue > 0 && investable > 0 ? "" : "none";
+  barFree.textContent = "Libre à investir · " + pf(investedPct);
 
   // Reste vs prévu = budget prévu − dépenses réelles (hors investissement).
   // Tant qu'aucune dépense réelle n'est ajoutée, il n'y a rien à comparer : 0 €.
