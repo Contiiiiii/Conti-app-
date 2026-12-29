@@ -389,22 +389,19 @@
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
   /* Bilan du mois : anneau du revenu */
-  .bilan-ring{display:grid; grid-template-columns:260px 1fr; gap:32px; align-items:center;}
-  .bilan-left{display:flex; flex-direction:column; align-items:stretch; gap:8px;}
-  .bilan-left .ring{width:220px; height:220px; align-self:center;}
-  .bilan-left .stat-input{text-align:center;}
-  .bl-row{display:grid; grid-template-columns:1fr auto; column-gap:12px; align-items:baseline; padding:12px 0; border-bottom:1px solid rgba(160,140,230,.2);}
-  .bl-row .lab{font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--muted);}
-  .bl-row .dot{display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:8px;}
-  .bl-row .val{text-align:right;}
-  .bl-row .value{font-size:24px; display:inline-block; min-width:220px; text-align:right;}
-  .bl-row .pill{display:inline-block; min-width:68px; text-align:center; margin-right:12px; padding:2px 10px; border-radius:999px; background:rgba(109,74,255,.28); font-size:12px; font-weight:700; color:var(--accent); font-variant-numeric:tabular-nums; vertical-align:middle;}
-  .bl-row .foot{grid-column:1 / -1; text-align:right; margin-top:2px;}
-  .bl-total{border-top:1px solid var(--accent); border-bottom:none; margin-top:4px;}
-  .bl-total .lab{color:var(--accent);}
-  .bl-total .value{font-size:32px; min-width:220px;}
-  @media (max-width:640px){ .bl-row .value, .bl-total .value{min-width:0;} }
-  @media (max-width:900px){ .bilan-ring{grid-template-columns:1fr;} }
+  .bilan-ring{display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:24px; align-items:center;}
+  .bilan-col{display:flex; flex-direction:column; gap:16px; min-width:0;}
+  .bilan-left{display:flex; flex-direction:column; align-items:center; gap:10px;}
+  .bilan-left .ring{width:320px; height:320px; max-width:100%;}
+  .bilan-left .label-row{gap:12px; margin:0;}
+  .bilan-left .stat-input{text-align:center; max-width:200px;}
+  .bc{display:flex; flex-direction:column; gap:6px; padding:20px; border-radius:16px; background:rgba(11,11,18,.75); border:1px solid transparent;}
+  .bc-main{border-color:var(--accent);}
+  .bc .lab{font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--accent);}
+  .bc .dot{display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:8px;}
+  .stat-card .bc .value{font-size:32px; white-space:nowrap;}
+  .bc .foot{margin:0;}
+  @media (max-width:900px){ .bilan-ring{grid-template-columns:1fr;} .stat-card .bc .value{font-size:26px;} .bilan-left{order:-1;} .bilan-left .ring{width:240px; height:240px;} }
 </style>
 </head>
 <body>
@@ -445,6 +442,10 @@
   <section data-big="bilan">
     <div class="section-title">Bilan du mois</div>
     <div class="stat-card bilan-ring">
+      <div class="bilan-col">
+        <div class="bc"><span class="lab"><i class="dot" style="background:#6D4AFF"></i>Dépensé · <span id="statPct">0 %</span></span><span class="value" id="statSpent">0 €</span></div>
+        <div class="bc"><span class="lab"><i class="dot" style="background:#B9A8FF"></i>Prévu restant · <span id="statPlanPct">0 %</span></span><span class="value" id="statPlanDelta">0 €</span><span class="foot" id="statPlanDeltaFoot"></span></div>
+      </div>
       <div class="bilan-left">
         <svg viewBox="0 0 200 200" class="ring" aria-label="Répartition du revenu prévu">
           <circle cx="100" cy="100" r="80" fill="none" stroke="rgba(11,11,18,.5)" stroke-width="18"/>
@@ -460,12 +461,11 @@
         </div>
         <input type="number" class="stat-input" id="statRevenueInput" min="0" step="1" placeholder="0">
       </div>
-      <div class="bilan-right">
-        <div class="bl-row"><span class="lab"><i class="dot" style="background:#6D4AFF"></i>Dépensé</span><span class="val"><span class="pill"><span id="statPct">0 %</span></span><span class="value" id="statSpent">0 €</span></span></div>
-        <div class="bl-row"><span class="lab"><i class="dot" style="background:#B9A8FF"></i>Prévu restant</span><span class="val"><span class="pill"><span id="statPlanPct">0 %</span></span><span class="value" id="statPlanDelta">0 €</span></span><span class="foot" id="statPlanDeltaFoot"></span></div>
-        <div class="bl-row"><span class="lab"><i class="dot" style="background:#5EEAD4"></i>Libre à investir</span><span class="val"><span class="pill"><span id="statInvested">0 %</span></span><span class="value" id="statInvestable">0 €</span></span><span class="foot" id="statInvestedFoot"></span></div>
-        <div class="bl-row bl-total"><span class="lab">Écart net</span><span class="val"><span class="pill"><span id="statNetPct">0 %</span></span><span class="value" id="statNet">0 €</span></span><span class="foot" id="statNetFoot"></span></div>
-      </div>    </div>
+      <div class="bilan-col">
+        <div class="bc bc-main"><span class="lab"><i class="dot" style="background:#5EEAD4"></i>Libre à investir · <span id="statInvested">0 %</span></span><span class="value" id="statInvestable">0 €</span><span class="foot" id="statInvestedFoot"></span></div>
+        <div class="bc"><span class="lab">Écart net · <span id="statNetPct">0 %</span></span><span class="value" id="statNet">0 €</span><span class="foot" id="statNetFoot"></span></div>
+      </div>
+    </div>
   </section>
 
       <!-- ===== AJOUT RAPIDE ===== -->
@@ -1539,14 +1539,14 @@ function renderStats(totals){
   // Reste vs prévu = budget prévu − dépenses réelles (hors investissement).
   // Tant qu'aucune dépense réelle n'est ajoutée, il n'y a rien à comparer : 0 €.
   const hasSpent = spent > 0;
-  const delta = hasSpent ? totals.totalBudgetNoInvest - spent : 0;
+  const delta = totals.totalBudgetNoInvest - spent; // budget prévu pas encore dépensé
   const deltaEl = document.getElementById("statPlanDelta");
-  deltaEl.textContent = (delta > 0 ? '+' : '') + fmt(delta);
+  deltaEl.textContent = fmt(delta);
   deltaEl.className = "value " + (delta >= 0 ? "good" : "bad");
   document.getElementById("statPlanDeltaFoot").textContent =
-    !hasSpent ? "Ajoute des dépenses pour comparer"
-    : delta > 0 ? "En plus par rapport au prévu"
-    : delta < 0 ? "En moins : dépassement du prévu"
+    !hasSpent ? "Budget prévu pas encore dépensé"
+    : delta > 0 ? "Reste à dépenser sur le prévu"
+    : delta < 0 ? "Dépassement du prévu"
     : "Pile dans le prévu";
 }
 
