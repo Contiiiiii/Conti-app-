@@ -416,6 +416,22 @@
   body.ro #budgetCategoriesContainer input::-webkit-inner-spin-button{-webkit-appearance:none;}
   body.ro #budgetCategoriesContainer input::placeholder{color:transparent;}
   body.ro .big-grid > section, body.ro .budget-block{cursor:default !important; outline:none !important; user-select:auto !important; touch-action:auto !important;}
+  /* mode fixe : cadrage propre sur deux colonnes, cartes d'une même rangée à la même hauteur */
+  @media (min-width:901px){
+    body.ro .big-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px;}
+    body.ro .big-grid > section{display:flex; flex-direction:column; min-width:0; margin:0;}
+    body.ro .big-grid > section > .panel, body.ro .big-grid > section > .stat-card{flex:1; margin-bottom:0;}
+    body.ro section[data-big="bilan"]{grid-column:1 / -1; order:1;}
+    body.ro section[data-big="budget"]{order:2;}
+    body.ro section[data-big="recap"]{order:3;}
+    body.ro section[data-big="repartition"]{order:4;}
+    body.ro section[data-big="prevureel"]{order:5;}
+    body.ro section[data-big="historique"]{grid-column:1 / -1; order:6;}
+  }
+  @media (min-width:641px){
+    body.ro #budgetCategoriesContainer{grid-template-columns:repeat(2,minmax(0,1fr));}
+    body.ro #budgetCategoriesContainer > [data-cat="Loyer"]{grid-column:1 / -1;}
+  }
 </style>
 </head>
 <body>
@@ -1052,7 +1068,8 @@ function makeFreeLayout(cfg){
   function apply(fixedKey, commit){
     const g = grid();
     if(!g) return;
-    const stacked = window.innerWidth <= cfg.stackedAt;
+    // en mode fixe, les positions libres sont ignorées (elles restent enregistrées) : mise en page automatique en CSS
+    const stacked = document.body.classList.contains("ro") || window.innerWidth <= cfg.stackedAt;
     g.classList.toggle("stacked", stacked);
     g.classList.toggle("free", !stacked);
     g.classList.toggle("editing", !layout.locked && !stacked);
@@ -1075,11 +1092,8 @@ function makeFreeLayout(cfg){
       it.h = b.offsetHeight;
       return it;
     });
-    // mode fixe : les blocs cachés ne prennent pas de place et les autres remontent (rien n'est enregistré)
-    const ro = document.body.classList.contains("ro");
-    if(ro){ commit = false; fixedKey = null; list.splice(0, list.length, ...list.filter(i => i.h > 0)); list.sort((a, b) => a.y - b.y || a.x - b.x); list.forEach(i => i.y = 0); }
     const order = list.filter(i => i.k === fixedKey)
-      .concat(list.filter(i => i.k !== fixedKey).sort((a, b) => ro ? 0 : a.y - b.y || a.x - b.x));
+      .concat(list.filter(i => i.k !== fixedKey).sort((a, b) => a.y - b.y || a.x - b.x));
     const placed = [];
     let bottom = 0;
     order.forEach(it => {
