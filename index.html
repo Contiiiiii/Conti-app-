@@ -410,7 +410,7 @@
   /* mode fixe (par défaut) : seuls les boutons Fixe et les croix sont invisibles, tout reste modifiable */
   body.ro .fixed-toggle, body.ro .line-del, body.ro .row-actions .danger{display:none !important;}
   body.ro .big-grid > section, body.ro .budget-block{outline:none !important; cursor:default !important;}
-  body.ro .block-resize{display:none !important;}
+  body.ro .block-resize, body.ro .big-bar{display:none !important;}
   /* un bloc étiré remplit sa hauteur au lieu de laisser du vide */
   .big-grid.free > section[data-big="recap"] > .panel, .big-grid.free > section[data-big="ajout"] > .panel{display:flex; flex-direction:column;}
   .big-grid.free > section[data-big="ajout"] > .panel{justify-content:center;}
@@ -450,6 +450,9 @@
   <div class="layout-bar big-bar">
     <button class="btn" id="bigLockBtn" type="button">Verrouiller les blocs</button>
     <button class="btn btn-ghost" id="bigResetBtn" type="button">Blocs par défaut</button>
+    <button class="btn" id="layoutLockBtn" type="button">Verrouiller les catégories</button>
+    <button class="btn btn-ghost" id="layoutResetBtn" type="button">Catégories par défaut</button>
+    <div class="budget-hint" style="flex-basis:100%; margin:0">Ajoute une ligne par dépense prévue. Chaque ligne se retrouve les mois suivants. Avec Fixe activé, le montant suit aussi, sinon il est à ressaisir chaque mois. Tout s'enregistre au fur et à mesure.</div>
   </div>
 
   <div class="big-grid" id="bigBlocks">
@@ -508,12 +511,6 @@
       <section data-big="budget">
         <div class="section-title">Budget prévisionnel détaillé</div>
         <div class="panel" id="budgetPanelRoot">
-          <div class="layout-bar">
-            <button class="btn" id="layoutLockBtn" type="button">Verrouiller la disposition</button>
-            <button class="btn btn-ghost" id="layoutResetBtn" type="button">Disposition par défaut</button>
-          </div>
-          <div class="budget-hint">Ajoute une ligne par dépense prévue. Chaque ligne se retrouve les mois suivants. Avec Fixe activé, le montant suit aussi, sinon il est à ressaisir chaque mois. Tout s'enregistre au fur et à mesure.</div>
-
           <div id="budgetCategoriesContainer"></div>
 
           <div class="budget-grand-total">
@@ -1217,7 +1214,7 @@ function makeFreeLayout(cfg){
 /* petites cases du budget détaillé */
 const budgetLayout = makeFreeLayout({
   gridId: "budgetCategoriesContainer", keyAttr: "cat", storageKey: "budget_layout_v2", stackedAt: 640, minW: 0.25,
-  lockBtnId: "layoutLockBtn", resetBtnId: "layoutResetBtn", labels: ["Verrouiller la disposition", "Modifier la disposition"],
+  lockBtnId: "layoutLockBtn", resetBtnId: "layoutResetBtn", labels: ["Verrouiller les catégories", "Modifier les catégories"],
   defaultPos(key){
     if(key === "Loyer") return { x: 0, y: 0, w: 1 };
     const i = CATEGORIES.filter(c => c.key !== "Loyer").findIndex(c => c.key === key);
