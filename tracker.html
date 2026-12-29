@@ -85,7 +85,7 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(86%) sepia(30%
 .kpi{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px}
 .kpi .n{font-size:24px;display:block}
 /* Matrice du mois */
-.mx{overflow:auto;border-radius:12px}
+.mx{overflow:auto;border-radius:12px;padding-bottom:14px}
 .mx table{border-collapse:separate;border-spacing:2px;width:max-content}
 .mx th,.mx td{padding:0;text-align:center;font-weight:400}
 .mx .hn{position:sticky;left:0;background:var(--surface);z-index:2;text-align:left;font-size:12px;color:var(--text);padding-right:8px;min-width:110px;max-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -546,7 +546,9 @@ function renderPanel(el, tag, full) {
   if (!full) h += chartCard;
   h += '<div class="card"><div class="row sp"><h2>Matrice du mois</h2><span class="l">1 fait, 0 pas fait, tiret non suivi</span></div><div class="mx"><table><thead><tr><th class="hn"></th>';
   days.forEach(function (d, i) { h += '<th><button class="dh' + (d === ui.date ? ' cur' : '') + '" data-a="pick" data-d="' + d + '" title="' + wdName(d) + '"><span class="n" style="font-weight:600">' + (i + 1) + '</span><br>' + wdName(d).charAt(0).toUpperCase() + '</button></th>'; });
-  h += '<th class="l">Moy.</th></tr></thead><tbody>';
+  h += '<th class="l">Moy.</th></tr><tr><th class="hn l">Score</th>';
+  days.forEach(function (d, i) { h += '<th class="n" style="font-size:11px">' + (sc[i] === null ? '-' : sc[i]) + '</th>'; });
+  h += '<th class="av n">' + (cnt ? Math.round(tot / cnt) + NBSP + '%' : '-') + '</th></tr></thead><tbody>';
   vis.forEach(function (hb) {
     h += '<tr><th class="hn" title="' + esc(hb.name) + '">' + mint(hb.name) + '</th>';
     var s2 = 0, n2 = 0;
@@ -558,9 +560,7 @@ function renderPanel(el, tag, full) {
     });
     h += '<td class="av n">' + (n2 ? Math.round(100 * s2 / n2) + NBSP + '%' : '-') + '</td></tr>';
   });
-  h += '<tr><th class="hn l">Score</th>';
-  days.forEach(function (d, i) { h += '<td class="n" style="font-size:11px">' + (sc[i] === null ? '-' : sc[i]) + '</td>'; });
-  h += '<td class="av n">' + (cnt ? Math.round(tot / cnt) + NBSP + '%' : '-') + '</td></tr></tbody></table></div>' +
+  h += '</tbody></table></div>' +
     '<div class="note">Hypothèses : le score d\'un jour = habitudes faites / habitudes saisies ; un jour compte s\'il a au moins la moitié des habitudes saisies ; les cases non suivies sont exclues, jamais comptées comme 0. La colonne Moy. suit la même règle.</div></div>';
   if (full) h += chartCard;
   el.innerHTML = h;
