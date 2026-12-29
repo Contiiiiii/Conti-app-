@@ -407,10 +407,8 @@
   #barFree{background:#5EEAD4; flex:1;}
   @media (max-width:640px){ .bilan-bar > div{padding:0 8px; font-size:11px; white-space:normal;} }
   @media (max-width:900px){ .bilan-ring{grid-template-columns:1fr;} .stat-card .bc .value{font-size:26px;} .bilan-left{order:-1;} .bilan-left .ring{width:240px; height:240px;} }
-  /* mode fixe (par défaut) : même mise en page qu'en modification, les boutons sont seulement invisibles */
-  body.ro .layout-bar, body.ro .block-resize, body.ro .fixed-toggle, body.ro .line-del,
-  body.ro .add-line-btn, body.ro .row-actions, body.ro #importBtn{visibility:hidden;}
-  body.ro .big-grid > section, body.ro .budget-block{cursor:default !important;}
+  /* mode fixe (par défaut) : seuls les boutons Fixe et les croix sont invisibles, tout reste modifiable */
+  body.ro .fixed-toggle, body.ro .line-del, body.ro .row-actions .danger{visibility:hidden;}
 </style>
 </head>
 <body>
@@ -1050,7 +1048,7 @@ function makeFreeLayout(cfg){
     const stacked = window.innerWidth <= cfg.stackedAt;
     g.classList.toggle("stacked", stacked);
     g.classList.toggle("free", !stacked);
-    g.classList.toggle("editing", !layout.locked && !stacked && !document.body.classList.contains("ro"));
+    g.classList.toggle("editing", !layout.locked && !stacked);
     const btn = document.getElementById(cfg.lockBtnId);
     if(btn) btn.textContent = layout.locked ? cfg.labels[1] : cfg.labels[0];
     const els = items(g);
@@ -1111,7 +1109,7 @@ function makeFreeLayout(cfg){
     const snap = (v, step) => Math.round(v / step) * step;
     const itemOf = t => { let n = t; while(n && n.parentNode !== g) n = n.parentNode; return n && n.nodeType === 1 ? n : null; };
     g.addEventListener("pointerdown", e => {
-      if(document.body.classList.contains("ro") || layout.locked || g.classList.contains("stacked")) return;
+      if(layout.locked || g.classList.contains("stacked")) return;
       if(cfg.ignore && cfg.ignore(e.target)) return;
       const block = itemOf(e.target);
       if(!block || !block.dataset[cfg.keyAttr]) return;
@@ -2101,12 +2099,9 @@ function init(){
 /* ---------- Mode fixe / modification (l'app s'ouvre toujours en mode fixe) ---------- */
 function setEditMode(on){
   document.body.classList.toggle("ro", !on);
-  // en mode fixe, les zones de saisie restent affichées mais ne réagissent plus
-  document.querySelectorAll('#budgetCategoriesContainer, .bilan-left, section[data-big="ajout"]').forEach(el => el.inert = !on);
   const b = document.getElementById("editModeBtn");
   b.textContent = on ? "Fixer" : "Modifier";
   b.setAttribute("aria-pressed", on);
-  window.dispatchEvent(new Event("resize")); // rafraîchit les cadres de modification
 }
 
 init();
