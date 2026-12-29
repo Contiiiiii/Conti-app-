@@ -136,6 +136,10 @@ dialog::backdrop{background:rgba(11,11,18,.8)}
   .kpis4{grid-template-columns:repeat(4,1fr)}
   .tgrid{grid-template-columns:minmax(340px,5fr) minmax(0,7fr)}
   .mini{grid-template-columns:1fr 1fr}
+  #dpanel{align-self:stretch;display:flex;flex-direction:column}
+  #bas{flex:1;display:flex;flex-direction:column}
+  #bas>.card:first-child{flex:1;display:flex;flex-direction:column}
+  #bas textarea{flex:1;min-height:140px}
   .only-desk{display:block}
   .only-mob{display:none}
   #toast{bottom:24px}
@@ -531,6 +535,12 @@ function renderEntry() {
 }
 
 // Panneau du mois : chiffres clés, courbe du score, matrice habitudes x jours
+// Sur ordinateur : la note et la validation comblent le vide sous le panneau de droite
+function placeNote() {
+  var note = $('#note').closest('.card'), actions = note.nextElementSibling, box = document.createElement('div');
+  box.id = 'bas'; box.appendChild(note); box.appendChild(actions); $('#dpanel').appendChild(box);
+}
+
 function renderPanel(el, tag, full) {
   var m = mk(), n = daysIn(m), hs = habitsOf(m), days = [], sc = [], tot = 0, cnt = 0;
   for (var i = 1; i <= n; i++) { var d = m + '-' + (i < 10 ? '0' : '') + i, s = scoreOf(d); days.push(d); sc.push(s ? Math.round(s.pct) : null); if (s) { tot += s.pct; cnt++; } }
@@ -583,7 +593,7 @@ function renderAll() {
   killCharts(); renderTop();
   $$('[data-a=nav]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === ui.view); });
   $$('.view').forEach(function (v) { v.classList.toggle('on', v.id === 'v-' + ui.view); });
-  if (ui.view === 'jour') { renderEntry(); if (window.matchMedia('(min-width:1000px)').matches) renderPanel($('#dpanel'), 'd', true); else $('#kbar').innerHTML = ''; }
+  if (ui.view === 'jour') { renderEntry(); if (window.matchMedia('(min-width:1000px)').matches) { renderPanel($('#dpanel'), 'd', true); placeNote(); } else $('#kbar').innerHTML = ''; }
   else if (ui.view === 'mois') renderPanel($('#mpanel'), 'm');
   else if (ui.view === 'bilan') renderBilan();
   else renderReglages();
