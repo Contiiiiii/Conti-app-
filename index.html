@@ -408,7 +408,15 @@
   @media (max-width:640px){ .bilan-bar > div{padding:0 8px; font-size:11px; white-space:normal;} }
   @media (max-width:900px){ .bilan-ring{grid-template-columns:1fr;} .stat-card .bc .value{font-size:26px;} .bilan-left{order:-1;} .bilan-left .ring{width:240px; height:240px;} }
   /* mode fixe (par défaut) : seuls les boutons Fixe et les croix sont invisibles, tout reste modifiable */
-  body.ro .fixed-toggle, body.ro .line-del, body.ro .row-actions .danger{visibility:hidden;}
+  body.ro .fixed-toggle, body.ro .line-del, body.ro .row-actions .danger{display:none !important;}
+  body.ro .big-grid > section, body.ro .budget-block{outline:none !important; cursor:default !important;}
+  body.ro .block-resize{display:none !important;}
+  /* un bloc étiré remplit sa hauteur au lieu de laisser du vide */
+  .big-grid.free > section[data-big="recap"] > .panel, .big-grid.free > section[data-big="ajout"] > .panel{display:flex; flex-direction:column;}
+  .big-grid.free > section[data-big="ajout"] > .panel{justify-content:center;}
+  .big-grid.free > section[data-big="recap"] > .panel > *{flex:1;}
+  .big-grid.free #recapTable{height:100%;}
+  .panel-fill > .chart-wrap > canvas, .panel-fill > .pie-wrap > canvas{position:absolute; inset:0;}
 </style>
 </head>
 <body>
@@ -1064,10 +1072,12 @@ function makeFreeLayout(cfg){
       const it = { b, k: b.dataset[cfg.keyAttr], x: Math.round(p.x * W), w: Math.round(p.w * W), y: p.y, h0: p.h };
       b.style.left = it.x + "px";
       b.style.width = it.w + "px";
-      b.style.minHeight = it.h0 ? it.h0 + "px" : "";
+      b.style.minHeight = it.h0 && fixedKey ? it.h0 + "px" : "";
       it.h = b.offsetHeight;
       return it;
     });
+    // hors déplacement : blocs resserrés et alignés, dans les deux modes, sans trou
+    if(!fixedKey){ tidy(g, list.filter(i => i.h > 0), W); return; }
     const order = list.filter(i => i.k === fixedKey)
       .concat(list.filter(i => i.k !== fixedKey).sort((a, b) => a.y - b.y || a.x - b.x));
     const placed = [];
@@ -1094,6 +1104,45 @@ function makeFreeLayout(cfg){
     }
   }
 
+  function tidy(g, list, W){
+    // 1. les bords presque identiques sont mis exactement au même endroit
+    const edges = [];
+    list.forEach(i => { const p = posOf(i.k); i.l = p.x; i.r = p.x + p.w; edges.push(i.l, i.r); });
+    edges.sort((a, b) => a - b);
+    const groups = [];
+    edges.forEach(e => { const gr = groups[groups.length - 1]; if(gr && e - gr[gr.length - 1] <= 0.04) gr.push(e); else groups.push([e]); });
+    const snapEdge = e => { const gr = groups.find(a => a.includes(e)); if(gr[0] < 0.04) return 0; if(gr[gr.length - 1] > 0.96) return 1; return gr.reduce((a, b) => a + b, 0) / gr.length; };
+    list.forEach(i => {
+      i.l = snapEdge(i.l); i.r = snapEdge(i.r);
+      i.x = Math.round(i.l * W + (i.l > 0 ? LAYOUT_GAP / 2 : 0));
+      i.w = Math.round(i.r * W - (i.r < 1 ? LAYOUT_GAP / 2 : 0)) - i.x;
+      i.b.style.left = i.x + "px"; i.b.style.width = i.w + "px";
+    });
+    list.forEach(i => i.h = i.b.offsetHeight);
+    // 2. les blocs remontent ; ceux qui étaient à peu près au même niveau commencent sur la même ligne
+    list.sort((a, b) => a.y - b.y || a.x - b.x);
+    const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w;
+    const rows = [];
+    list.forEach(i => {
+      const row = rows[rows.length - 1];
+      if(row && i.y - row[0].y <= 80 && !row.some(o => overlap(o, i))) row.push(i); else rows.push([i]);
+    });
+    const placed = [];
+    rows.forEach(row => {
+      const top = Math.max(...row.map(i => Math.max(0, ...placed.filter(o => overlap(o, i)).map(o => o.ry + o.h + LAYOUT_GAP))));
+      row.forEach(i => { i.ry = top; placed.push(i); });
+    });
+    // 3. chaque bloc s'étire jusqu'au suivant (ou jusqu'en bas) : plus de trou
+    const bottom = Math.max(0, ...placed.map(i => i.ry + i.h));
+    placed.forEach(i => {
+      const below = placed.filter(o => o !== i && o.ry > i.ry && overlap(o, i)).map(o => o.ry - LAYOUT_GAP);
+      const end = below.length ? Math.min(...below) : bottom;
+      i.b.style.top = i.ry + "px";
+      i.b.style.minHeight = (end - i.ry) + "px";
+    });
+    g.style.height = bottom + "px";
+  }
+
   function bind(){
     const g = grid();
     document.getElementById(cfg.lockBtnId).addEventListener("click", () => {
@@ -1109,7 +1158,7 @@ function makeFreeLayout(cfg){
     const snap = (v, step) => Math.round(v / step) * step;
     const itemOf = t => { let n = t; while(n && n.parentNode !== g) n = n.parentNode; return n && n.nodeType === 1 ? n : null; };
     g.addEventListener("pointerdown", e => {
-      if(layout.locked || g.classList.contains("stacked")) return;
+      if(document.body.classList.contains("ro") || layout.locked || g.classList.contains("stacked")) return;
       if(cfg.ignore && cfg.ignore(e.target)) return;
       const block = itemOf(e.target);
       if(!block || !block.dataset[cfg.keyAttr]) return;
@@ -1122,6 +1171,8 @@ function makeFreeLayout(cfg){
         drag = Object.assign({ mode: "move" }, base);
         block.classList.add("dragging");
       } else return;
+      // on part de ce qui est affiché, pour que rien ne saute au début du déplacement
+      items(g).forEach(b => { layout.pos[b.dataset[cfg.keyAttr]] = { x: b.offsetLeft / g.clientWidth, y: b.offsetTop, w: b.offsetWidth / g.clientWidth, h: 0 }; });
       e.stopPropagation();
       e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId);
       e.preventDefault();
