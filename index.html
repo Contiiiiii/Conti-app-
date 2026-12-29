@@ -407,6 +407,15 @@
   #barFree{background:#5EEAD4; flex:1;}
   @media (max-width:640px){ .bilan-bar > div{padding:0 8px; font-size:11px; white-space:normal;} }
   @media (max-width:900px){ .bilan-ring{grid-template-columns:1fr;} .stat-card .bc .value{font-size:26px;} .bilan-left{order:-1;} .bilan-left .ring{width:240px; height:240px;} }
+  /* mode fixe (par défaut) : on consulte, rien n'est modifiable */
+  body.ro section[data-big="ajout"], body.ro .layout-bar, body.ro .budget-hint, body.ro .block-resize,
+  body.ro .fixed-toggle, body.ro .line-del, body.ro .add-line-btn, body.ro #importBtn,
+  body.ro .row-actions, body.ro #historyTable th:last-child, body.ro #historyTable td:last-child,
+  body.ro .loyer-input-row, body.ro .bilan-left .label-row, body.ro #statRevenueInput{display:none !important;}
+  body.ro #budgetCategoriesContainer input{background:transparent !important; border-color:transparent !important; box-shadow:none !important; -moz-appearance:textfield; appearance:textfield;}
+  body.ro #budgetCategoriesContainer input::-webkit-inner-spin-button{-webkit-appearance:none;}
+  body.ro #budgetCategoriesContainer input::placeholder{color:transparent;}
+  body.ro .big-grid > section, body.ro .budget-block{cursor:default !important; outline:none !important; user-select:auto !important; touch-action:auto !important;}
 </style>
 </head>
 <body>
@@ -423,6 +432,7 @@
     </div>
     <div class="month-select">
       <select id="monthSelect"></select>
+      <button class="btn btn-accent" id="editModeBtn" type="button" aria-pressed="false">Modifier</button>
       <button class="btn" id="exportBtn">Exporter</button>
       <button class="btn" id="importBtn">Importer</button>
       <button class="btn" id="syncBtn">Synchro</button>
@@ -1065,8 +1075,11 @@ function makeFreeLayout(cfg){
       it.h = b.offsetHeight;
       return it;
     });
+    // mode fixe : les blocs cachés ne prennent pas de place et les autres remontent (rien n'est enregistré)
+    const ro = document.body.classList.contains("ro");
+    if(ro){ commit = false; fixedKey = null; list.splice(0, list.length, ...list.filter(i => i.h > 0)); list.sort((a, b) => a.y - b.y || a.x - b.x); list.forEach(i => i.y = 0); }
     const order = list.filter(i => i.k === fixedKey)
-      .concat(list.filter(i => i.k !== fixedKey).sort((a, b) => a.y - b.y || a.x - b.x));
+      .concat(list.filter(i => i.k !== fixedKey).sort((a, b) => ro ? 0 : a.y - b.y || a.x - b.x));
     const placed = [];
     let bottom = 0;
     order.forEach(it => {
@@ -1106,7 +1119,7 @@ function makeFreeLayout(cfg){
     const snap = (v, step) => Math.round(v / step) * step;
     const itemOf = t => { let n = t; while(n && n.parentNode !== g) n = n.parentNode; return n && n.nodeType === 1 ? n : null; };
     g.addEventListener("pointerdown", e => {
-      if(layout.locked || g.classList.contains("stacked")) return;
+      if(document.body.classList.contains("ro") || layout.locked || g.classList.contains("stacked")) return;
       if(cfg.ignore && cfg.ignore(e.target)) return;
       const block = itemOf(e.target);
       if(!block || !block.dataset[cfg.keyAttr]) return;
@@ -2068,6 +2081,8 @@ function init(){
   populateCategorySelects();
   populateMonthSelect();
   bindEvents();
+  setEditMode(false);
+  document.getElementById("editModeBtn").addEventListener("click", () => setEditMode(document.body.classList.contains("ro")));
   renderAll();
 
   // sécurités de persistance : écriture à la fermeture/mise en arrière-plan, stockage persistant
@@ -2089,6 +2104,16 @@ function init(){
     });
     navigator.serviceWorker.register("sw.js").then(reg => reg.update()).catch(() => {});
   }
+}
+
+/* ---------- Mode fixe / modification (l'app s'ouvre toujours en mode fixe) ---------- */
+function setEditMode(on){
+  document.body.classList.toggle("ro", !on);
+  document.getElementById("budgetCategoriesContainer").inert = !on;
+  const b = document.getElementById("editModeBtn");
+  b.textContent = on ? "Fixer" : "Modifier";
+  b.setAttribute("aria-pressed", on);
+  window.dispatchEvent(new Event("resize")); // recale les blocs
 }
 
 init();
