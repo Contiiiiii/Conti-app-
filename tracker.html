@@ -136,13 +136,34 @@ dialog::backdrop{background:rgba(11,11,18,.8)}
   .kpis4{grid-template-columns:repeat(4,1fr)}
   .tgrid{grid-template-columns:minmax(340px,5fr) minmax(0,7fr)}
   .mini{grid-template-columns:1fr 1fr}
-  #dpanel .card div:has(>canvas){height:460px !important}
+  :root{--text:#5EEAD4;--muted:#5EEAD4}
+  main{padding:10px 10px 48px}
+  .side{margin:10px 10px 0}
+  .card{margin-bottom:10px;padding:12px}
+  .kpi{padding:6px 12px}
+  .kpi .n{font-size:20px}
+  #kbar .kpis4{margin-bottom:10px}
+  #mxtop .mx{padding-bottom:4px}
   #mxtop .mx table{width:100%}
-  #mxtop .mx .q{width:100%;min-width:26px}
+  #mxtop .mx .q{width:100%;min-width:26px;height:21px}
+  #mxtop .mx .hn{font-size:12px;max-width:170px;min-width:150px}
+  #mxtop .note{display:none}
+  .tgrid{grid-template-columns:minmax(0,3fr) minmax(260px,1fr);gap:10px}
+  #entry{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px;grid-template-rows:auto 1fr}
+  #entry .card:has(.hr){grid-column:1/-1}
+  #entry .hl .streak,#entry .hl .note,#entry .hl .streak+.note{display:none}
+  #entry .card:has(.hr){display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));column-gap:20px}
+  #entry .hr,#entry .hr:first-of-type{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-top:0;border-bottom:1px solid var(--border)}
+  #entry .seg{display:flex;gap:4px;flex:none}
+  #entry .sb{min-height:32px;border-radius:8px;width:62px;font-size:12px}
+  #entry .sb[data-s="x"]{width:32px;font-size:0}
+  #entry .sb[data-s="x"]::after{content:"-";font-size:14px}
+  #entry .sb.on1{background:#5EEAD4;border-color:#5EEAD4;color:#0B0B12}
+  #entry .sb.on0{background:var(--violet);border-color:var(--violet);color:#5EEAD4}
   #dpanel{align-self:stretch;display:flex;flex-direction:column}
-  #bas{flex:1;display:flex;flex-direction:column}
-  #bas>.card:first-child{flex:1;display:flex;flex-direction:column}
-  #bas textarea{flex:1;min-height:140px}
+  #dpanel>.card:first-child{flex:1;display:flex;flex-direction:column}
+  #dpanel textarea{flex:1;min-height:120px}
+  #below .card div:has(>canvas){height:220px !important}
   .only-desk{display:block}
   .only-mob{display:none}
   #toast{bottom:24px}
@@ -179,7 +200,7 @@ dialog::backdrop{background:rgba(11,11,18,.8)}
     <span class="syncb" id="syncbadge"></span>
   </header>
   <main>
-    <section class="view" id="v-jour"><div id="kbar"></div><div id="mxtop"></div><div class="tgrid"><div id="entry"></div><div id="dpanel"></div></div></section>
+    <section class="view" id="v-jour"><div id="kbar"></div><div id="mxtop"></div><div class="tgrid"><div id="entry"></div><div id="dpanel"></div></div><div id="below"></div></section>
     <section class="view" id="v-mois"><div id="mpanel"></div></section>
     <section class="view" id="v-bilan"></section>
     <section class="view" id="v-reglages"></section>
@@ -538,10 +559,12 @@ function renderEntry() {
 }
 
 // Panneau du mois : chiffres clés, courbe du score, matrice habitudes x jours
-// Sur ordinateur : la note et la validation comblent le vide sous le panneau de droite
-function placeNote() {
-  var note = $('#note').closest('.card'), actions = note.nextElementSibling, box = document.createElement('div');
-  box.id = 'bas'; box.appendChild(note); box.appendChild(actions); $('#dpanel').appendChild(box);
+// Sur ordinateur (maquette A) : matrice en haut, saisie et note dessous, graphiques en bas de page
+function placeDesk() {
+  var side = $('#dpanel'), note = $('#note').closest('.card'), actions = note.nextElementSibling;
+  $('#mxtop').appendChild($('#dpanel .mx').closest('.card'));
+  while (side.firstChild) $('#below').appendChild(side.firstChild);
+  side.appendChild(note); side.appendChild(actions);
 }
 
 function renderPanel(el, tag, full) {
@@ -593,10 +616,10 @@ function renderPanel(el, tag, full) {
 }
 
 function renderAll() {
-  killCharts(); renderTop(); $('#mxtop').innerHTML = '';
+  killCharts(); renderTop(); $('#mxtop').innerHTML = ''; $('#below').innerHTML = '';
   $$('[data-a=nav]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === ui.view); });
   $$('.view').forEach(function (v) { v.classList.toggle('on', v.id === 'v-' + ui.view); });
-  if (ui.view === 'jour') { renderEntry(); if (window.matchMedia('(min-width:1000px)').matches) { renderPanel($('#dpanel'), 'd', true); $('#mxtop').appendChild($('#dpanel .mx').closest('.card')); placeNote(); } else $('#kbar').innerHTML = ''; }
+  if (ui.view === 'jour') { renderEntry(); if (window.matchMedia('(min-width:1000px)').matches) { renderPanel($('#dpanel'), 'd', true); placeDesk(); } else $('#kbar').innerHTML = ''; }
   else if (ui.view === 'mois') renderPanel($('#mpanel'), 'm');
   else if (ui.view === 'bilan') renderBilan();
   else renderReglages();
