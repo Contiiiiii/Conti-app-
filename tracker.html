@@ -136,6 +136,9 @@ dialog::backdrop{background:rgba(11,11,18,.8)}
   .kpis4{grid-template-columns:repeat(4,1fr)}
   .tgrid{grid-template-columns:minmax(340px,5fr) minmax(0,7fr)}
   .mini{grid-template-columns:1fr 1fr}
+  #dpanel .card div:has(>canvas){height:460px !important}
+  #mxtop .mx table{width:100%}
+  #mxtop .mx .q{width:100%;min-width:26px}
   #dpanel{align-self:stretch;display:flex;flex-direction:column}
   #bas{flex:1;display:flex;flex-direction:column}
   #bas>.card:first-child{flex:1;display:flex;flex-direction:column}
@@ -176,7 +179,7 @@ dialog::backdrop{background:rgba(11,11,18,.8)}
     <span class="syncb" id="syncbadge"></span>
   </header>
   <main>
-    <section class="view" id="v-jour"><div id="kbar"></div><div class="tgrid"><div id="entry"></div><div id="dpanel"></div></div></section>
+    <section class="view" id="v-jour"><div id="kbar"></div><div id="mxtop"></div><div class="tgrid"><div id="entry"></div><div id="dpanel"></div></div></section>
     <section class="view" id="v-mois"><div id="mpanel"></div></section>
     <section class="view" id="v-bilan"></section>
     <section class="view" id="v-reglages"></section>
@@ -590,10 +593,10 @@ function renderPanel(el, tag, full) {
 }
 
 function renderAll() {
-  killCharts(); renderTop();
+  killCharts(); renderTop(); $('#mxtop').innerHTML = '';
   $$('[data-a=nav]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === ui.view); });
   $$('.view').forEach(function (v) { v.classList.toggle('on', v.id === 'v-' + ui.view); });
-  if (ui.view === 'jour') { renderEntry(); if (window.matchMedia('(min-width:1000px)').matches) { renderPanel($('#dpanel'), 'd', true); placeNote(); } else $('#kbar').innerHTML = ''; }
+  if (ui.view === 'jour') { renderEntry(); if (window.matchMedia('(min-width:1000px)').matches) { renderPanel($('#dpanel'), 'd', true); $('#mxtop').appendChild($('#dpanel .mx').closest('.card')); placeNote(); } else $('#kbar').innerHTML = ''; }
   else if (ui.view === 'mois') renderPanel($('#mpanel'), 'm');
   else if (ui.view === 'bilan') renderBilan();
   else renderReglages();
