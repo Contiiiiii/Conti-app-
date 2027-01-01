@@ -575,7 +575,7 @@ function renderPanel(el, tag, full) {
   var kp = '<div class="' + (full ? 'kpis4' : 'kpis') + '"><div class="kpi"><div class="l">Score moyen</div><span class="n">' + (cnt ? Math.round(tot / cnt) + NBSP + '%' : '-') + '</span></div>' +
     '<div class="kpi"><div class="l">Jours suivis</div><span class="n">' + cnt + ' / ' + n + '</span></div>' +
     '<div class="kpi"><div class="l">Série</div><span class="n">' + streakAt(ui.date) + NBSP + 'j</span></div>' +
-    (full ? '<div class="kpi"><div class="l">Meilleur jour</div><span class="n">' + (bestD ? best + NBSP + '%' : '-') + '</span>' + (bestD ? ' <span class="mut">le ' + bestD + '</span>' : '') + '</div>' : '') + '</div>';
+    (full ? '<div class="kpi"><div class="l">Meilleur jour</div><span class="n">' + (bestD ? best + NBSP + '%' : '-') + '</span>' + '</div>' : '') + '</div>';
   var h = full ? '' : kp;
   if (full) $('#kbar').innerHTML = kp;
   var chartCard = '<div class="card"><div class="l">Score par jour</div><div style="height:150px"><canvas id="ch-' + tag + '" aria-label="Courbe du score par jour"></canvas></div></div>';
