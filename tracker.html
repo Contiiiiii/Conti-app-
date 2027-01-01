@@ -616,6 +616,9 @@ function renderPanel(el, tag, full) {
 }
 
 function renderAll() {
+  // garde la page et la matrice à la même place pendant qu'on redessine
+  var y = window.scrollY, mx = $('.view.on .mx'), x = mx ? mx.scrollLeft : 0, app = $('.app');
+  app.style.minHeight = app.offsetHeight + 'px';
   killCharts(); renderTop(); $('#mxtop').innerHTML = ''; $('#below').innerHTML = '';
   $$('[data-a=nav]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === ui.view); });
   $$('.view').forEach(function (v) { v.classList.toggle('on', v.id === 'v-' + ui.view); });
@@ -624,6 +627,9 @@ function renderAll() {
   else if (ui.view === 'bilan') renderBilan();
   else renderReglages();
   mintify($('.app'));
+  var mx2 = $('.view.on .mx'); if (mx2) mx2.scrollLeft = x;
+  window.scrollTo(0, y);
+  app.style.minHeight = '';
 }
 
 /* ---------- 4. Bilan du mois ---------- */
