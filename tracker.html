@@ -152,8 +152,8 @@ dialog::backdrop{background:rgba(11,11,18,.8)}
   #entry{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px;grid-template-rows:auto 1fr}
   #entry .card:has(.hr){grid-column:1/-1}
   #entry .hl .streak,#entry .hl .note,#entry .hl .streak+.note{display:none}
-  #entry .card:has(.hr){display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));column-gap:20px}
-  #entry .hr,#entry .hr:first-of-type{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-top:0;border-bottom:1px solid var(--border)}
+  #entry .card:has(.hr){display:block;columns:340px;column-gap:20px}
+  #entry .hr,#entry .hr:first-of-type{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-top:0;border-bottom:1px solid var(--border);break-inside:avoid}
   #entry .seg{display:flex;gap:4px;flex:none}
   #entry .sb{min-height:32px;border-radius:8px;width:62px;font-size:12px}
   #entry .sb[data-s="x"]{width:32px;font-size:0}
